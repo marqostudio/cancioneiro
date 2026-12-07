@@ -322,18 +322,19 @@
     return 30;
   }
   function rangeOk(lo, hi, i) { const span = hi - lo; return i >= span && i <= span * 2 + (lo === 1 ? 3 : 1); }
-  function states(ps) {
+  const isBlack = p => [1, 3, 6, 8, 10].includes(mod(p, 12));
+  function states(ps, black) {
     const n = ps.length, i = ps[n - 1] - ps[0], out = [];
-    if (n === 1) for (let g = 1; g <= 5; g++) out.push({ b: g, g, f: [g], c: g === 4 ? 0.4 : 0 });
+    if (n === 1) for (let g = 1; g <= 5; g++) out.push({ b: g, g, f: [g], c: (g === 4 ? 0.4 : 0) + (black ? (g === 1 ? 2.5 : g === 5 ? 1.2 : 0) : 0) });
     else if (n === 2) { for (let b = 1; b <= 3; b++) for (let g = b + 1; g <= 5; g++) if (rangeOk(b, g, i)) out.push({ b, g, f: [b, g], c: (b === 1 ? 0 : 0.3) + (g === 4 ? 0.2 : 0) }); }
     else for (const f of [[1, 3, 5], [1, 2, 5], [1, 2, 4], [1, 4, 5]]) if (rangeOk(1, f[2], i) && rangeOk(f[1], f[2], ps[2] - ps[1])) out.push({ b: 1, g: f[2], f, c: f[1] === 3 ? 0 : 0.5 });
     if (!out.length) out.push({ b: 1, g: 5, f: n === 2 ? [1, 5] : [1, 3, 5], c: 3 });
     return out;
   }
   function fingerHand(evs, left) {
-    const seq = evs.filter(e => e.ps && !e.cont).map(e => { const ps = (left ? e.ps.map(p => -p) : e.ps.slice()).sort((a, b) => a - b).slice(-3); return { e, ps, top: ps[ps.length - 1], d: e.d }; });
+    const seq = evs.filter(e => e.ps && !e.cont).map(e => { const ps = (left ? e.ps.map(p => -p) : e.ps.slice()).sort((a, b) => a - b).slice(-3); return { e, ps, top: ps[ps.length - 1], d: e.d, black: e.ps.length === 1 && isBlack(e.ps[0]) }; });
     if (!seq.length) return 0;
-    const S = seq.map(x => states(x.ps)), C = [S[0].map(x => x.c)], Pp = [S[0].map(() => 0)];
+    const S = seq.map(x => states(x.ps, x.black)), C = [S[0].map(x => x.c)], Pp = [S[0].map(() => 0)];
     const trans = (A, sa, B, sb) => {
       const ca = A.ps.length > 1, cb = B.ps.length > 1;
       const one = (a, f, b, g, both) => (both && f === g && a !== b) ? 1 + Math.abs(b - a) * 0.3 : (a === b && f !== g && A.d >= 3) ? 1 : cost(a, f, b, g);
@@ -356,6 +357,38 @@
       j = Pp[k][j];
     }
     return total / seq.length;
+  }
+
+  // dedilhação por posições de cinco dedos (como nos métodos para principiantes)
+  function letterIdx(p, K) { const [L, a] = spellPc(mod(p, 12), K), nat = p - a; return Math.floor(nat / 12) * 7 + LET.indexOf(L); }
+  function positionFinger(evs, left, K) {
+    const seq = evs.filter(e => e.ps && e.ps.length && !e.cont);
+    if (!seq.length) return true;
+    const L = seq.map(e => { const ls = e.ps.map(p => letterIdx(p, K)); return [Math.min(...ls), Math.max(...ls)]; });
+    if (L.some(([lo, hi]) => hi - lo > 4)) return false;
+    const fits = (i, b) => L[i][0] >= b && L[i][1] <= b + 4;
+    let base = null, changes = 0;
+    for (let i = 0; i < seq.length; i++) {
+      let start = false;
+      if (base == null || !fits(i, base)) {
+        let best = null, bs = -1;
+        for (let b = L[i][1] - 4; b <= L[i][0]; b++) {
+          let n = 0, mn = 1e9; while (i + n < seq.length && fits(i + n, b)) { mn = Math.min(mn, L[i + n][0]); n++; }
+          const sc = n * 10 - Math.abs(b - mn) * 0.5 - (base == null ? 0 : Math.abs(b - base)) * 0.1;
+          if (sc > bs) { bs = sc; best = b; }
+        }
+        base = best; start = true; changes++;
+      }
+      const e = seq[i], orig = e.ps.slice().sort((x, y) => x - y);
+      e.f = orig.map(p => { const k = letterIdx(p, K) - base; return left ? 5 - k : 1 + k; });
+      e.posStart = start ? { base, left } : null;
+    }
+    return changes <= Math.max(2, seq.length * 0.3);
+  }
+  const LETPT = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
+  function baseName(base, K) {
+    const L = LET[mod(base, 7)], a = K.acc[L] || 0;
+    return LETPT[L] + (a === 1 ? '♯' : a === -1 ? '♭' : '');
   }
 
   // ---------- arranjo ----------
@@ -493,12 +526,18 @@
     // continuar ligaduras: notas ligadas não levam dedo
     for (let i = 1; i < RH.length; i++) if (RH[i - 1].tie && RH[i - 1].ps[RH[i - 1].ps.length - 1] === RH[i].ps[RH[i].ps.length - 1]) RH[i].cont = true;
     const cR = fingerHand(RH, false), cL = fingerHand(LH, true);
+    let posR = false, posL = false;
+    if (opts.fingStyle !== 'livre') {
+      const snapR = RH.map(e => e.f), snapL = LH.map(e => e.f);
+      posR = positionFinger(RH, false, K); if (!posR) RH.forEach((e, i) => { e.f = snapR[i]; e.posStart = null; });
+      posL = positionFinger(LH, true, K); if (!posL) LH.forEach((e, i) => { e.f = snapL[i]; e.posStart = null; });
+    }
     // dificuldade estimada
     const secs = song.len * 30 / song.bpm, nev = RH.length + LH.length;
     const maxCh = Math.max(1, ...RH.concat(LH).map(e => e.ps.length));
     const raw = { nps: nev / secs, cost: cR + cL, maxCh };
     const diff = Math.max(1, Math.min(5, Math.round(1 + Math.max(0, raw.nps - 2) * 0.5 + raw.cost * 0.12 + (maxCh - 1) * 0.6)));
-    return { song, K, M, mode, level, techs: techOfPh, base, RH, LH, MEL, diff, raw, phLen };
+    return { song, K, M, mode, level, techs: techOfPh, base, RH, LH, MEL, diff, raw, phLen, posR, posL };
   }
 
   // ---------- ABC ----------
@@ -525,11 +564,12 @@
     };
   }
   // fingering display: 'todos' | 'essencial' | 'nenhum'
-  function markFingers(evs, left, how) {
+  function markFingers(evs, left, how, pos) {
     let prev = null;
     evs.forEach(e => {
       e.showF = false;
       if (!e.f || e.cont || how === 'nenhum') { if (!e.cont) prev = e; return; }
+      if (pos && how === 'essencial') { e.showF = !!e.posStart; prev = e; return; }
       if (how === 'todos' || !prev || !prev.f) e.showF = true;
       else if (e.ps.length > 1 || prev.ps.length > 1) e.showF = e.ps.join() !== prev.ps.join() || e.f.join() !== prev.f.join();
       else {
@@ -543,7 +583,7 @@
     if (showChords === undefined) showChords = true;
     const single = !A.LH.length;
     const { song, K, M } = A, sp = speller(K);
-    markFingers(A.RH, false, fing || 'essencial'); markFingers(A.LH, true, fing || 'essencial');
+    markFingers(A.RH, false, fing || 'essencial', A.posR); markFingers(A.LH, true, fing || 'essencial', A.posL);
     const chordStarts = song.chords.map(c => [c.s, c.c]);
     const off0 = song.pickup ? M.len - song.bars[0].len : 0;
     function voice(evs, withChords, lineStarts) {
@@ -558,7 +598,7 @@
         for (const c of cutArr.concat([end])) {
           if (c <= s + 1e-9) continue;
           const pe = Math.min(c, end);
-          parts.push(Object.assign({}, e, { s, d: pe - s, tie: pe < end - 1e-9 ? true : e.tie, showF: first && e.showF, roll: first && e.roll }));
+          parts.push(Object.assign({}, e, { s, d: pe - s, tie: pe < end - 1e-9 ? true : e.tie, showF: first && e.showF, roll: first && e.roll, posStart: first ? e.posStart : null }));
           first = false; s = pe; if (s >= end - 1e-9) break;
         }
       });
@@ -592,6 +632,7 @@
             else {
               const ps = it.ps.slice().sort((x, y) => x - y);
               const names = ps.map((p, j) => (it.showF && di === 0 && it.f && it.f[j] ? '!' + it.f[j] + '!' : '') + sp.name(p));
+              if (it.posStart && di === 0 && fing !== 'nenhum') tok += '"_' + (it.posStart.left ? '5' : '1') + ' em ' + baseName(it.posStart.base, K) + '"';
               if (it.roll && di === 0 && ps.length > 1) tok += '!arpeggio!';
               tok += (names.length > 1 ? '[' + names.join('') + ']' : names[0]) + durStr(d) + ((di < ds.length - 1 || it.tie) ? '-' : '');
             }

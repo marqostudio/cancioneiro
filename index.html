@@ -273,7 +273,7 @@ function renderOnb() {
 function openSong(id, recipe) {
   const s = songById(id); if (!s) { showHome(); return; }
   stopAudio();
-  cur = Object.assign({ id, parts: { mel: true, gtr: !!prefs.gtrDefault, pno: false }, tech: 'auto', level: prefs.level, vary: prefs.vary, seed: 1, semis: 0, fing: prefs.fing, bpm: s.bpm, lm: 'tudo', mine: ['mel'] }, recipe || {});
+  cur = Object.assign({ id, parts: { mel: true, gtr: !!prefs.gtrDefault, pno: false }, tech: 'auto', level: prefs.level, vary: prefs.vary, seed: 1, semis: 0, fing: prefs.fing, fingStyle: prefs.fingStyle || 'pos', bpm: s.bpm, lm: 'tudo', mine: ['mel'] }, recipe || {});
   if (recipe && recipe.mode && !recipe.parts) cur.parts = recipe.mode === 'acordes' ? { mel: false, gtr: false, pno: true } : { mel: true, gtr: recipe.mode === 'guitarra', pno: true };
   cur.mode = engMode(cur.parts);
   $('vHome').hidden = true; $('homeTop').hidden = true; $('vSong').hidden = false; $('player').hidden = false;
@@ -325,7 +325,7 @@ function drawScore() {
 }
 function setCur(k, v) {
   stopAudio(); if (LS) learnStop(); cur[k] = v;
-  if (['level', 'fing', 'vary'].includes(k)) { prefs[k] = v; savePrefs(); }
+  if (['level', 'fing', 'vary', 'fingStyle'].includes(k)) { prefs[k] = v; savePrefs(); }
   render();
 }
 
@@ -358,6 +358,8 @@ const PANELS = {
   }],
   view: ['O que ver na folha', () => `<p class="sec">Números dos dedos</p><div class="seg2">${FING.map(([k, n]) => `<button data-set="fing" data-v="${k}" aria-pressed="${cur.fing === k}">${n}</button>`).join('')}</div>
     <p class="note">"Essenciais" mostra o dedo quando a mão muda de posição.</p>
+    <p class="sec">Como escolher os dedos</p><div class="seg2">${[['pos', 'Por posições'], ['livre', 'Livre']].map(([k, n]) => `<button data-set="fingStyle" data-v="${k}" aria-pressed="${(cur.fingStyle || 'pos') === k}">${n}</button>`).join('')}</div>
+    <p class="note">"Por posições": a mão fica numa posição de cinco dedos (indicada por baixo da nota, por exemplo "1 em Dó") e só muda quando as notas não cabem, como no Simply Piano. "Livre": os dedos mudam nota a nota para o menor esforço.</p>
     <label class="tglrow">Diagramas da guitarra (com a guitarra ligada)<input type="checkbox" data-pref="gtrCharts" ${prefs.gtrCharts ? 'checked' : ''}></label>
     <label class="tglrow">Diagramas dos acordes no piano (com o piano ligado)<input type="checkbox" data-pref="pianoCharts" ${prefs.pianoCharts ? 'checked' : ''}></label>
     <p class="note" style="margin-top:12px">${esc(songById(cur.id).o)}</p>${songById(cur.id).src === 'importada' ? '<div class="foot"><button class="btn" data-act="delSong">Apagar esta canção</button></div>' : ''}`],
