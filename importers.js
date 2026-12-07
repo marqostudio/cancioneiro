@@ -274,6 +274,18 @@
     return out;
   }
 
-  const api = { fromABC, fromMusicXML, fromMIDI, inferChords, guessKey, chordsToText, chordsFromText, build };
+  // canção só com acordes (sem melodia)
+  function fromChords({ title, meter, key, bpm, text }) {
+    const M = E.meterOf(meter), groups = String(text || '').split('|').map(x => x.trim()).filter((x, i, a) => x || i < a.length - 1);
+    const n = Math.max(1, groups.filter(Boolean).length ? groups.length : 0);
+    if (!groups.some(g => g && g !== '.')) throw new Error('escreve pelo menos um acorde');
+    const bars = []; for (let i = 0; i < n; i++) bars.push({ s: i * M.len, len: M.len });
+    const song = { id: 'imp-' + Date.now().toString(36), t: title || 'Sem título', o: 'Só acordes', meter, key, bpm: bpm || 96, tags: { oc: [], amb: [], or: [] }, bars, notes: [], chords: [], len: n * M.len, pickup: false, src: 'importada' };
+    song.chords = chordsFromText(song, groups.join(' | '));
+    if (!song.chords.length) throw new Error('não reconheci os acordes (usa nomes como C, Am, G7, F#m, Bb)');
+    return song;
+  }
+
+  const api = { fromChords, fromABC, fromMusicXML, fromMIDI, inferChords, guessKey, chordsToText, chordsFromText, build };
   if (typeof module !== 'undefined') module.exports = api; else root.IMPORT = api;
 })(this);

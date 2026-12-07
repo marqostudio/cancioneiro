@@ -275,6 +275,7 @@ function openSong(id, recipe) {
   stopAudio();
   cur = Object.assign({ id, parts: { mel: true, gtr: !!prefs.gtrDefault, pno: false }, tech: 'auto', level: prefs.level, vary: prefs.vary, seed: 1, semis: 0, fing: prefs.fing, fingStyle: prefs.fingStyle || 'pos', bpm: s.bpm, lm: 'tudo', mine: ['mel'] }, recipe || {});
   if (recipe && recipe.mode && !recipe.parts) cur.parts = recipe.mode === 'acordes' ? { mel: false, gtr: false, pno: true } : { mel: true, gtr: recipe.mode === 'guitarra', pno: true };
+  if (!s.notes.length) { cur.parts.mel = false; if (!cur.parts.pno && !cur.parts.gtr) { cur.parts.pno = true; cur.parts.gtr = true; } }
   cur.mode = engMode(cur.parts);
   $('vHome').hidden = true; $('homeTop').hidden = true; $('vSong').hidden = false; $('player').hidden = false;
   $('sTitle').textContent = s.t; $('sOrigin').textContent = s.o;
@@ -285,12 +286,14 @@ function render() {
   cur.mode = engMode(cur.parts);
   try { A = E.arrange(s, cur); } catch (e) { $('sheet').innerHTML = '<p style="padding:20px">Não foi possível gerar esta folha: ' + esc(e.message) + '</p>'; return; }
   const fam = E.familyOf(s), tname = cur.tech === 'auto' ? TECHN[fam[0]].name : TECHN[cur.tech].name, P = cur.parts;
-  $('parts').innerHTML = ['mel', 'gtr', 'pno'].map(k => `<button class="pt" data-part="${k}" aria-pressed="${!!P[k]}"><span class="bx">${P[k] ? '✓' : ''}</span>${PARTN[k]}</button>`).join('');
+  const noMel = !s.notes.length;
+  $('parts').innerHTML = ['mel', 'gtr', 'pno'].filter(k => !(k === 'mel' && noMel)).map(k => `<button class="pt" data-part="${k}" aria-pressed="${!!P[k]}"><span class="bx">${P[k] ? '✓' : ''}</span>${PARTN[k]}</button>`).join('') + (noMel ? '<span class="note" style="align-self:center">Esta canção não tem melodia.</span>' : '');
   const chips = [];
   if (P.pno) chips.push(['tech', tname + (cur.vary === 'frase' ? ' <small>· muda por frase</small>' : '')], ['level', LNAME[cur.level] + ' <small>' + dots(A.diff) + '</small>']);
   chips.push(['key', 'Tom ' + esc(A.song.key)], ['view', 'Ver']);
   $('recipe').innerHTML = chips.map(([k, t]) => `<button class="rc" data-panel="${k}">${t}</button>`).join('');
   $('who').textContent = whoText();
+  $('learnBtn').hidden = !cur.parts.mel;
   document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lm === cur.lm));
   $('tempoBtn').textContent = '♩ ' + cur.bpm;
   $('another').hidden = cur.vary !== 'frase';
@@ -516,6 +519,9 @@ function importBody() {
   if (impStep === 1) return stepsBar() + `<div class="srcs">
     <label class="src"><input type="file" id="fFile" accept=".musicxml,.xml,.mxl,.abc,.txt,.mid,.midi" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><div><b>Ficheiro de pauta</b><span>MusicXML (.musicxml, .xml, .mxl — exporta do MuseScore), ABC ou MIDI</span></div></label>
     <div class="src" style="cursor:default"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><div><b>Tens só uma fotografia?</b><span>Envia-a ao Claude numa conversa e pede a pauta em formato ABC; depois cola-a aqui.</span></div></div>
+    <details class="src" style="display:block"><summary style="cursor:pointer;display:flex;gap:12px;align-items:center;min-height:28px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h3M8 13h8M8 17h5"/></svg><div><b>Só acordes, sem melodia</b><span style="display:block">Escreve a sequência de acordes e toca-a no piano e na guitarra</span></div></summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><label class="field">Título<input id="cTitle" placeholder="Canção da fogueira"></label><label class="field" style="flex:0 1 110px">Compasso<select id="cMeter"><option>4/4</option><option>3/4</option><option>6/8</option><option>2/4</option></select></label><label class="field" style="flex:0 1 110px">Tom<select id="cKey">${KEYS.map(k => `<option${k === 'C' ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label><label class="field" style="flex:0 1 110px">Andamento<input type="number" id="cBpm" value="96" min="40" max="220"></label></div>
+      <label class="field" style="margin-top:8px">Acordes — separa os compassos com |; dois acordes no mesmo compasso dividem-no ao meio<textarea id="cText" placeholder="C | G | Am | F | C G | F G | C"></textarea></label><button class="btn" data-act="chordsGo" style="margin-top:8px">Criar</button></details>
     <details class="src" style="display:block"><summary style="cursor:pointer;display:flex;gap:12px;align-items:center;min-height:28px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8l-3 4 3 4M19 8l3 4-3 4M14 5l-4 14"/></svg><div><b>Colar notação ABC</b><span style="display:block">Para quem já tem a canção em texto</span></div></summary><textarea id="abcText" style="margin-top:10px" placeholder="X:1&#10;T:Título&#10;M:3/4&#10;L:1/8&#10;K:G&#10;&quot;G&quot;D2 | G4 B G | ..."></textarea><button class="btn" data-act="abcGo" style="margin-top:8px">Ler ABC</button></details>
   </div><p class="status" role="status">${esc(impMsg)}</p>`;
   if (impStep === 2) {
@@ -523,8 +529,8 @@ function importBody() {
     const K = E.keyInfo($('iKey') ? $('iKey').value : draft.key), sc = Object.keys(K.scale).map(Number).sort((a, b) => a - b);
     const sugg = [0, 2, 4, 5, 7, 9].map(d => { const pc = (K.tonic + (K.minor ? [0, 2, 3, 5, 7, 8][[0, 2, 4, 5, 7, 9].indexOf(d)] : d)) % 12; const q = K.minor ? ['m', 'dim', '', 'm', '', ''][[0, 2, 4, 5, 7, 9].indexOf(d)] : ['', 'm', 'm', '', '', 'm'][[0, 2, 4, 5, 7, 9].indexOf(d)]; return E.chordName(pc, q, K); }).concat([E.chordName((K.tonic + 7) % 12, '7', K)]);
     void sc;
-    return stepsBar() + `<p class="muted" style="margin:0">Ouve a melodia e confirma os acordes. Toca num compasso para mudar o acorde.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"><label class="field">Tom<select id="iKey">${KEYS.map(k => `<option${k === draft.key ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label><label class="field">Andamento<input type="number" id="iBpm" min="40" max="220" value="${draft.bpm || 96}"></label><div style="display:flex;align-items:end"><button class="btn" data-act="iPlay" id="iPlayB">▶ Ouvir melodia</button></div></div>
+    return stepsBar() + `<p class="muted" style="margin:0">${draft.notes.length ? 'Ouve a melodia e confirma os acordes' : 'Ouve a sequência e confirma os acordes'}. Toca num compasso para mudar o acorde.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"><label class="field">Tom<select id="iKey">${KEYS.map(k => `<option${k === draft.key ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label><label class="field">Andamento<input type="number" id="iBpm" min="40" max="220" value="${draft.bpm || 96}"></label><div style="display:flex;align-items:end"><button class="btn" data-act="iPlay" id="iPlayB">▶ Ouvir</button></div></div>
       <div class="bars">${bars}</div>
       ${editBar != null ? `<div class="cedit"><label class="field">Acordes do compasso ${editBar + 1} — toca numa sugestão ou escreve; dois acordes dividem o compasso ao meio<input id="barIn" value="${esc(draft.chords.filter(c => c.s >= draft.bars[editBar].s - 1e-9 && c.s < draft.bars[editBar].s + draft.bars[editBar].len - 1e-9).map(c => c.c).join(' '))}" autocomplete="off"></label><div class="sugg">${sugg.map(c => `<button class="chip" data-sugg="${esc(c)}">${esc(c)}</button>`).join('')}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn pri" data-act="barOk">Aplicar</button><button class="btn" data-act="barCancel">Cancelar</button></div></div>` : ''}
       <details style="margin:10px 0"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center">Editar todos os acordes como texto</summary><textarea id="iChords">${esc(IMP.chordsToText(draft))}</textarea><button class="btn" data-act="textOk" style="margin-top:6px">Aplicar texto</button></details>
@@ -536,7 +542,7 @@ function importBody() {
     <p class="status" role="status">${esc(impMsg)}</p><div class="foot"><button class="btn pri" data-act="impSave">Guardar no cancioneiro</button><button class="btn" data-act="impBack">Voltar</button></div>`;
 }
 function drawDraft() { const el = $('iSheet'); if (!el || !draft) return; try { const cw = el.clientWidth - 12; ABCJS.renderAbc(el, E.toABC(draftArr(), cw < 480 ? 3 : 4, 'nenhum'), { staffwidth: cw < 480 ? 560 : Math.min(cw, 900), responsive: 'resize' }); } catch (e) { el.innerHTML = '<p style="padding:14px">' + esc(e.message) + '</p>'; } }
-const draftArr = () => E.arrange(draft, { mode: 'solo', tech: 'longas', level: 'facil', vary: 'fixa', seed: 1, semis: 0 });
+const draftArr = () => E.arrange(draft, { mode: draft.notes.length ? 'solo' : 'acordes', tech: 'longas', level: 'facil', vary: 'fixa', seed: 1, semis: 0 });
 function impGo(step, msg) { impStep = step; impMsg = msg || ''; refreshPanel(); if (step === 2) setTimeout(drawDraft, 30); }
 function keepDraftFields() { if ($('iKey')) draft.key = $('iKey').value; if ($('iBpm')) draft.bpm = +$('iBpm').value || 96; if ($('iTitle')) { draft.t = $('iTitle').value.trim() || 'Sem título'; draft.o = $('iOrigin').value.trim() || 'Importada'; } }
 function barText() { return draft.bars.map(b => { const cs = draft.chords.filter(c => c.s >= b.s - 1e-9 && c.s < b.s + b.len - 1e-9).map(c => c.c); return cs.length ? cs.join(' ') : '.'; }); }
@@ -688,7 +694,7 @@ document.addEventListener('click', e => {
   if (d.open) { location.hash = d.open; return; }
   if (d.fav) { const f = favs.find(x => x.id === d.fav); if (f) { pendingRecipe = { parts: f.parts, mode: f.mode, tech: f.tech, level: f.level, vary: f.vary, seed: f.seed, semis: f.semis, bpm: f.bpm || songById(f.song).bpm }; if (location.hash === '#' + f.song) { openSong(f.song, pendingRecipe); pendingRecipe = null; } else location.hash = f.song; } return; }
   if (d.prev) { e.stopPropagation(); preview(d.prev, t); return; }
-  if (d.part) { if (LS) learnStop(); const k = d.part; cur.parts[k] = !cur.parts[k]; if (!cur.parts.mel && !cur.parts.gtr && !cur.parts.pno) { cur.parts.mel = true; toast('A melodia fica ligada: tem de haver pelo menos uma parte.'); } if (k === 'gtr') { prefs.gtrDefault = cur.parts.gtr; savePrefs(); } stopAudio(); render(); return; }
+  if (d.part) { if (LS) learnStop(); const k = d.part; cur.parts[k] = !cur.parts[k]; if (!cur.parts.mel && !cur.parts.gtr && !cur.parts.pno) { const nm = !songById(cur.id).notes.length; cur.parts[nm ? 'pno' : 'mel'] = true; toast((nm ? 'O piano' : 'A melodia') + ' fica ligado: tem de haver pelo menos uma parte.'.replace('ligado', nm ? 'ligado' : 'ligada')); } if (k === 'gtr') { prefs.gtrDefault = cur.parts.gtr; savePrefs(); } stopAudio(); render(); return; }
   if (d.mine) { const k = d.mine; cur.mine = cur.mine.includes(k) ? cur.mine.filter(x => x !== k) : cur.mine.concat([k]); render(); refreshPanel(); return; }
   if (d.lin) { learnIn = d.lin; refreshPanel(); return; }
   if (d.psel) { printSel = printSel || new Set(['junto']); printSel.has(d.psel) ? printSel.delete(d.psel) : printSel.add(d.psel); refreshPanel(); return; }
@@ -722,8 +728,9 @@ document.addEventListener('click', e => {
     case 'playNow': closePanel(); play(); break;
     case 'another': cur.seed++; stopAudio(); render(); toast('Variação n.º ' + cur.seed + ': ' + A.techs.map(x => TECHN[x].name.toLowerCase()).join(' → ')); break;
     case 'tempoBtn': panel(PANELS.tempo[0], PANELS.tempo[1]); break;
+    case 'chordsGo': try { draft = IMP.fromChords({ title: $('cTitle').value.trim(), meter: $('cMeter').value, key: $('cKey').value, bpm: +$('cBpm').value || 96, text: $('cText').value }); editBar = null; impGo(2); } catch (er) { impGo(1, 'Não consegui criar: ' + er.message + '.'); } break;
     case 'abcGo': try { draft = IMP.fromABC($('abcText').value); editBar = null; impGo(2); } catch (er) { impGo(1, 'Não consegui ler esta notação: ' + er.message); } break;
-    case 'iPlay': { keepDraftFields(); if (playing) { stopAudio(); t.textContent = '▶ Ouvir melodia'; break; } const w = buildWav(draftArr(), draft.bpm, 'tudo', [], false, { mel: true, pno: true }); if (audio) audio.pause(); audio = new Audio(w.url); audio.addEventListener('ended', () => { playing = false; const b = $('iPlayB'); if (b) b.textContent = '▶ Ouvir melodia'; }); audio.play().catch(() => {}); playing = true; t.textContent = '■ Parar'; break; }
+    case 'iPlay': { keepDraftFields(); if (playing) { stopAudio(); t.textContent = '▶ Ouvir'; break; } const w = buildWav(draftArr(), draft.bpm, 'tudo', [], false, { mel: true, pno: true }); if (audio) audio.pause(); audio = new Audio(w.url); audio.addEventListener('ended', () => { playing = false; const b = $('iPlayB'); if (b) b.textContent = '▶ Ouvir'; }); audio.play().catch(() => {}); playing = true; t.textContent = '■ Parar'; break; }
     case 'barOk': { const arr = barText(); arr[editBar] = $('barIn').value.trim() || '.'; draft.chords = IMP.chordsFromText(draft, arr.join(' | ')); editBar = null; refreshPanel(); setTimeout(drawDraft, 30); break; }
     case 'barCancel': editBar = null; refreshPanel(); setTimeout(drawDraft, 30); break;
     case 'textOk': draft.chords = IMP.chordsFromText(draft, $('iChords').value); refreshPanel(); setTimeout(drawDraft, 30); break;
