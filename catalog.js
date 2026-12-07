@@ -1,0 +1,65 @@
+/* Catálogo: melodias tradicionais de domínio público, transcritas em notação compacta (L:1/8).
+   m = compassos (notação ABC simples, no tom indicado); c = acordes por compasso (vários = divisão igual; "." = continua). */
+(function (root) {
+  const CATALOG = [
+    { id: 'noite-feliz', t: 'Noite Feliz', o: 'Stille Nacht — Franz Gruber, 1818', meter: '6/8', key: 'C', bpm: 76,
+      tags: { oc: ['Natal'], amb: ['calma', 'solene'], or: ['Cânticos de Natal'] },
+      m: ['G3/2A/2G E3', 'G3/2A/2G E3', 'd2 d B3', 'c2 c G3', 'A2 A c3/2B/2A', 'G3/2A/2G E3', 'A2 A c3/2B/2A', 'G3/2A/2G E3', 'd2 d f3/2d/2B', 'c6', 'e6', 'c3/2G/2E G3/2F/2D', 'C6-', 'C6'],
+      c: ['C', 'C', 'G7', 'C', 'F', 'C', 'F', 'C', 'G7', 'C', 'C', 'C G7', 'C', 'C'] },
+    { id: 'jingle-bells', t: 'Jingle Bells', o: 'James Lord Pierpont, 1857 — refrão', meter: '4/4', key: 'C', bpm: 120,
+      tags: { oc: ['Natal'], amb: ['alegre'], or: ['Americana'] },
+      m: ['E2 E2 E4', 'E2 E2 E4', 'E2 G2 C3 D', 'E8', 'F2 F2 F3 F', 'F2 E2 E2 E E', 'E2 D2 D2 E2', 'D4 G4', 'E2 E2 E4', 'E2 E2 E4', 'E2 G2 C3 D', 'E8', 'F2 F2 F3 F', 'F2 E2 E2 E E', 'G2 G2 F2 D2', 'C8'],
+      c: ['C', 'C', 'C', 'C', 'F', 'C', 'D7', 'G7', 'C', 'C', 'C', 'C', 'F', 'C', 'G7', 'C'] },
+    { id: 'desejamos', t: 'Desejamos-lhe um Feliz Natal', o: 'We Wish You a Merry Christmas — tradicional inglês', meter: '3/4', key: 'C', bpm: 132,
+      tags: { oc: ['Natal'], amb: ['alegre'], or: ['Folk inglesa'] },
+      m: ['G2', 'c2 c d c B', 'A2 A2 A2', 'd2 d e d c', 'B2 G2 G2', 'e2 e f e d', 'c2 A2 G G', 'A2 d2 B2', 'c4'],
+      c: ['', 'C', 'F', 'D7', 'G', 'E7', 'Am', 'G7', 'C'] },
+    { id: 'enfeitai', t: 'Enfeitai os Salões', o: 'Deck the Halls — tradicional galês', meter: '4/4', key: 'C', bpm: 116,
+      tags: { oc: ['Natal'], amb: ['alegre'], or: ['Folk galesa'] },
+      m: ['G3 F E2 D2', 'C2 D2 E2 C2', 'D E F D E3 D', 'C2 B,2 C4', 'G3 F E2 D2', 'C2 D2 E2 C2', 'D E F D E3 D', 'C2 B,2 C4', 'D3 E F2 D2', 'E3 F G2 D2', 'E F G2 A B c2', 'B2 A2 G4', 'G3 F E2 D2', 'C2 D2 E2 C2', 'A A A A G3 F', 'E2 D2 C4'],
+      c: ['C', 'C', 'G7 C', 'G7 C', 'C', 'C', 'G7 C', 'G7 C', 'G', 'C G', 'C Am', 'G', 'C', 'C', 'F C', 'G7 C'] },
+    { id: 'alegria-no-mundo', t: 'Alegria no Mundo', o: 'Joy to the World — melodia atribuída a Händel, arr. Lowell Mason, 1839', meter: '2/4', key: 'C', bpm: 100,
+      tags: { oc: ['Natal'], amb: ['alegre', 'solene'], or: ['Cânticos de Natal'] },
+      m: ['c2 B3/2 A/', 'G3 F', 'E2 D2', 'C3 G', 'A3 A', 'B3 B', 'c3 c', 'c B A G', 'G3/2 F/ E c', 'c B A G', 'G3/2 F/ E E', 'E E E E/F/', 'G3 F/E/', 'D D D D/E/', 'F3 E/D/', 'C c2 A', 'G3/2 F/ E F', 'E2 D2', 'C4'],
+      c: ['C', 'G7', 'C G', 'C', 'F', 'G', 'C', 'C', 'G7 C', 'C', 'G7 C', 'C', 'C', 'G7', 'G7', 'C F', 'C G7', 'C G7', 'C'] },
+    { id: 'greensleeves', t: 'Greensleeves', o: 'Tradicional inglês, séc. XVI (também "What Child Is This")', meter: '6/8', key: 'Am', bpm: 72,
+      tags: { oc: ['Natal'], amb: ['melancólica', 'calma'], or: ['Folk inglesa'] },
+      m: ['A', 'c2 d e3/2 f/ e', 'd2 B G3/2 A/ B', 'c2 A A3/2 ^G/ A', 'B2 ^G E2 A', 'c2 d e3/2 f/ e', 'd2 B G3/2 A/ B', 'c3/2 B/ A ^G3/2 ^F/ ^G', 'A6', 'g3 g3/2 ^f/ e', 'd2 B G3/2 A/ B', 'c2 A A3/2 ^G/ A', 'B2 ^G E3', 'g3 g3/2 ^f/ e', 'd2 B G3/2 A/ B', 'c3/2 B/ A ^G3/2 ^F/ ^G', 'A6'],
+      c: ['', 'Am', 'G', 'Am', 'E', 'Am', 'G', 'Am E', 'Am', 'C', 'G', 'Am', 'E', 'C', 'G', 'Am E', 'Am'] },
+    { id: 'brilha-estrelinha', t: 'Brilha, Brilha, Estrelinha', o: 'Ah! vous dirai-je, maman — tradicional francês', meter: '4/4', key: 'C', bpm: 100,
+      tags: { oc: ['Infantil'], amb: ['calma'], or: ['Folk francesa'] },
+      m: ['C2 C2 G2 G2', 'A2 A2 G4', 'F2 F2 E2 E2', 'D2 D2 C4', 'G2 G2 F2 F2', 'E2 E2 D4', 'G2 G2 F2 F2', 'E2 E2 D4', 'C2 C2 G2 G2', 'A2 A2 G4', 'F2 F2 E2 E2', 'D2 D2 C4'],
+      c: ['C', 'F C', 'F C', 'G C', 'C F', 'C G', 'C F', 'C G', 'C', 'F C', 'F C', 'G C'] },
+    { id: 'cancao-de-embalar', t: 'Canção de Embalar', o: 'Wiegenlied, Op. 49 n.º 4 — Johannes Brahms, 1868', meter: '3/4', key: 'C', bpm: 84,
+      tags: { oc: ['Infantil'], amb: ['calma'], or: ['Clássica'] },
+      m: ['E E', 'G4 E E', 'G4 E G', 'c2 B3 A', 'A2 G2 D E', 'F2 D2 D E', 'F4 D F', 'B A G2 B2', 'c4 C C', 'c4 A F', 'G4 E C', 'F2 G2 A2', 'G4 C C', 'c4 A F', 'G4 E C', 'F E D2 E2', 'C4'],
+      c: ['', 'C', 'C', 'G7', 'G7', 'G7', 'G7', 'G7', 'C', 'F', 'C', 'G7', 'C', 'F', 'C', 'G7', 'C'] },
+    { id: 'ode-alegria', t: 'Ode à Alegria', o: '9.ª Sinfonia — Ludwig van Beethoven, 1824', meter: '4/4', key: 'C', bpm: 108,
+      tags: { oc: [], amb: ['alegre', 'solene'], or: ['Clássica'] },
+      m: ['E2 E2 F2 G2', 'G2 F2 E2 D2', 'C2 C2 D2 E2', 'E3 D D4', 'E2 E2 F2 G2', 'G2 F2 E2 D2', 'C2 C2 D2 E2', 'D3 C C4', 'D2 D2 E2 C2', 'D2 E F E2 C2', 'D2 E F E2 D2', 'C2 D2 G,4', 'E2 E2 F2 G2', 'G2 F2 E2 D2', 'C2 C2 D2 E2', 'D3 C C4'],
+      c: ['C', 'G', 'C', 'C G', 'C', 'G', 'C', 'G C', 'G C', 'G C', 'G C', 'C G', 'C', 'G', 'C', 'G C'] },
+    { id: 'minueto-sol', t: 'Minueto em Sol', o: 'Christian Petzold (atribuído a J. S. Bach), c. 1725', meter: '3/4', key: 'G', bpm: 112,
+      tags: { oc: [], amb: ['alegre', 'para dançar'], or: ['Clássica'] },
+      m: ['d2 G A B c', 'd2 G2 G2', 'e2 c d e f', 'g2 G2 G2', 'c2 d c B A', 'B2 c B A G', 'F2 G A B G', 'A6', 'd2 G A B c', 'd2 G2 G2', 'e2 c d e f', 'g2 G2 G2', 'c2 d c B A', 'B2 c B A G', 'A2 B A G F', 'G6'],
+      c: ['G', 'G', 'C', 'G', 'C', 'G', 'D', 'D', 'G', 'G', 'C', 'G', 'C', 'G', 'D7', 'G'] },
+    { id: 'amazing-grace', t: 'Amazing Grace', o: 'Hino, melodia "New Britain" — tradicional americano, 1835', meter: '3/4', key: 'G', bpm: 80,
+      tags: { oc: [], amb: ['calma', 'solene'], or: ['Hinos e espirituais'] },
+      m: ['D2', 'G4 B G', 'B4 A2', 'G4 E2', 'D4 D2', 'G4 B G', 'B4 A2', 'd6-', 'd4 B2', 'd3 B d B', 'G4 D2', 'E3 G G E', 'D4 D2', 'G4 B G', 'B4 A2', 'G6-', 'G4'],
+      c: ['', 'G', 'G', 'C', 'G', 'G', 'D', 'D', 'G', 'G', 'G', 'C', 'G', 'G', 'D', 'G', 'G'] },
+    { id: 'auld-lang-syne', t: 'Auld Lang Syne', o: 'Tradicional escocês (letra de Robert Burns, 1788)', meter: '4/4', key: 'F', bpm: 88,
+      tags: { oc: ['Ano Novo'], amb: ['calma'], or: ['Folk escocesa'] },
+      m: ['C2', 'F3 F F2 A2', 'G3 F G2 A2', 'F3 F A2 c2', 'd6 d2', 'c3 A A2 F2', 'G3 F G2 A2', 'F3 D D2 C2', 'F6 d2', 'c3 A A2 F2', 'G3 F G2 d2', 'c3 A A2 c2', 'd6 f2', 'c3 A A2 F2', 'G3 F G2 A2', 'F3 D D2 C2', 'F6'],
+      c: ['', 'F', 'C', 'F', 'Bb', 'F', 'C', 'Dm C', 'F', 'F', 'C', 'F', 'Bb', 'F', 'C', 'Dm C', 'F'] },
+    { id: 'when-the-saints', t: 'When the Saints Go Marching In', o: 'Espiritual tradicional americano', meter: '4/4', key: 'C', bpm: 132,
+      tags: { oc: [], amb: ['alegre', 'para dançar'], or: ['Hinos e espirituais'] },
+      m: ['C2 E2 F2', 'G8', 'z2 C2 E2 F2', 'G8', 'z2 C2 E2 F2', 'G4 E4', 'C4 E4', 'D8', 'z2 E2 E2 D2', 'C6 C2', 'E4 G4', 'G2 F6', 'z2 E2 F2 G2', 'E4 C4', 'D8', 'C8'],
+      c: ['', 'C', 'C', 'C', 'C', 'C', 'C', 'G7', 'C', 'C', 'C7', 'F', 'C', 'C', 'G7', 'C'] }
+  ];
+  const TAG_GROUPS = [
+    { k: 'oc', name: 'Ocasião', all: ['Natal', 'Ano Novo', 'Infantil', 'Santos Populares', 'Casamento', 'Aniversário'] },
+    { k: 'amb', name: 'Ambiente', all: ['calma', 'alegre', 'solene', 'melancólica', 'para dançar'] },
+    { k: 'or', name: 'Origem', all: ['Tradicional portuguesa', 'Cânticos de Natal', 'Clássica', 'Folk inglesa', 'Folk escocesa', 'Folk galesa', 'Folk francesa', 'Hinos e espirituais', 'Americana'] }
+  ];
+  const api = { CATALOG, TAG_GROUPS };
+  if (typeof module !== 'undefined') module.exports = api; else root.CATALOG_DATA = api;
+})(this);
