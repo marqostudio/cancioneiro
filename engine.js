@@ -523,7 +523,37 @@
       return L.sort((a, b) => a.s - b.s);
     }
     let RH, LH, MEL = null;
-    if (mode === 'melodia') { RH = genMelody('facil'); LH = []; }
+    // melodia sozinha: três níveis próprios
+    function simpleMelody() {
+      const g = M.beat === 3 ? 3 : 2, out = [], N = song.notes;
+      const tiedFrom = n => { const i = N.indexOf(n); return i > 0 && N[i - 1].tie && N[i - 1].p === n.p; };
+      song.bars.forEach((bar, bi) => {
+        const off = bi === 0 && song.pickup ? M.len - bar.len : 0, end = bar.s + bar.len, start = out.length;
+        let last = null;
+        for (let a = bar.s + mod(-off, g); a < end - 1e-9; a += g) {
+          const b = Math.min(a + g, end);
+          let n = N.find(x => x.s <= a + 1e-9 && a < x.s + x.d - 1e-9), held = !!n && (n.s < a - 1e-9 || tiedFrom(n));
+          if (!n) { n = N.find(x => x.s > a && x.s < b - 1e-9); held = false; }
+          if (!n) { last = null; continue; }
+          if (held && last && last.ps[0] === n.p) { last.d = b - last.s; continue; }
+          if (held && !last && start > 0) { const pv = out[start - 1]; if (pv.ps[0] === n.p && Math.abs(pv.s + pv.d - a) < 1e-9) pv.tie = true; }
+          last = { s: a, d: b - a, ps: [n.p], tie: false, mel: true }; out.push(last);
+        }
+        // anacruse mais curta do que um tempo: fica como está
+        if (out.length === start) N.filter(x => x.s >= bar.s - 1e-9 && x.s < end - 1e-9).forEach(x => out.push({ s: x.s, d: Math.min(x.d, end - x.s), ps: [x.p], tie: false, mel: true }));
+      });
+      return out;
+    }
+    function bassPerBar() {
+      const out = [];
+      song.bars.forEach(bar => CH.forEach(c => {
+        const s = Math.max(c.s, bar.s), e = Math.min(c.e, bar.s + bar.len);
+        if (e - s > 1e-9) out.push({ s, d: e - s, ps: [48 + mod(c.p.bass - 48, 12)] });
+      }));
+      return out;
+    }
+    const melLevel = opts.melLevel || 'normal';
+    if (mode === 'melodia') { RH = melLevel === 'simples' ? simpleMelody() : genMelody('facil'); LH = melLevel === 'maos' ? bassPerBar() : []; }
     else if (mode === 'acordes') { RH = genHand('R'); LH = fills(genHand('B')); MEL = genMelody('facil'); }
     else {
       const lv = mode === 'guitarra' ? (level === 'avancado' ? 'intermedio' : 'facil') : level;
@@ -553,7 +583,7 @@
     const maxCh = Math.max(1, ...RH.concat(LH).map(e => e.ps.length));
     const raw = { nps: nev / secs, cost: cR + cL, maxCh };
     const diff = Math.max(1, Math.min(5, Math.round(1 + Math.max(0, raw.nps - 2) * 0.5 + raw.cost * 0.12 + (maxCh - 1) * 0.6)));
-    return { song, K, M, mode, level, techs: techOfPh, base, RH, LH, MEL, diff, raw, phLen, posR, posL };
+    return { song, K, M, mode, level, melLevel, techs: techOfPh, base, RH, LH, MEL, diff, raw, phLen, posR, posL };
   }
 
   // ---------- ABC ----------
