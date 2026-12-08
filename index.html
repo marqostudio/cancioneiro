@@ -81,6 +81,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .bar .wrap{display:flex;align-items:center;gap:6px;min-height:56px}
 .ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ib:hover{background:var(--chip)}.ib svg{width:22px;height:22px}
+.meta{flex:none;min-height:36px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
 .bar h1{flex:1;font-size:clamp(19px,4vw,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .recipe{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0 4px}.recipe::-webkit-scrollbar{display:none}
 .rc{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
@@ -105,20 +106,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     <button class="ib" id="back" aria-label="Voltar às canções"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h1 id="sTitle"></h1>
     <button class="ib" id="fav" aria-label="Guardar esta versão nos favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg></button>
-    <button class="ib" id="pdf" aria-label="Imprimir folhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+    <button class="meta" id="meta" data-panel="settings" aria-label="Tom e andamento"></button>
+    <button class="ib" id="settings" data-panel="settings" aria-label="Definições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div></div>
   <div class="wrap">
-    <div class="parts" id="parts" role="group" aria-label="Partes da folha"></div>
-    <div class="recipe" id="recipe"></div>
-    <p class="who" id="who"></p>
-    <div class="paper"><div class="charts" id="charts" hidden></div><div class="sheet" id="sheet"></div></div>
+    <div class="paper" style="margin-top:12px"><div class="charts" id="charts" hidden></div><div class="sheet" id="sheet"></div></div>
     <p class="note" id="sOrigin" style="margin-top:10px"></p>
   </div>
 </section>
 
 <style>
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,12px) max(10px,env(safe-area-inset-bottom))}
-.player .in{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.player .in{max-width:720px;margin:0 auto}
+.mr{display:flex;align-items:center;gap:8px;min-height:46px;border-bottom:1px solid var(--line)}
+.mr.sub{border-bottom-style:dashed}
+.pw{flex:none;width:112px;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;cursor:pointer;font-weight:700;font-size:14.5px;text-align:left;min-height:44px}
+.pw .k{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .15s}
+.pw .k::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.pw[aria-checked=true] .k{background:var(--sel)}.pw[aria-checked=true] .k::after{left:16px}
+.lab2{flex:none;width:64px;font-size:12px;color:var(--muted);line-height:1.2}
+.sg{display:flex;flex:1;gap:2px;padding:2px;border-radius:18px;background:var(--chip)}
+.sg button{flex:1;min-height:36px;border:0;border-radius:16px;background:transparent;cursor:pointer;font-weight:600;font-size:13px;padding:0 4px;white-space:nowrap}
+.sg button[aria-pressed=true]{background:var(--sel);color:#fff}
+.sg.n{flex:.75}
+.mm{flex:1;font-size:13px;color:var(--muted)}
+.acts{display:flex;gap:8px;padding-top:8px;align-items:center}
+.act{flex:1;min-height:46px;border-radius:23px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;white-space:nowrap}
+.act svg{width:18px;height:18px;flex:none}
+.act.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.dk{border:1px solid var(--line)}.player.min .mix{display:none}.player.min .dk svg{transform:rotate(180deg)}
+.stp{display:flex;align-items:center;gap:10px}.stp b{font:700 22px Fraunces,serif;min-width:70px;text-align:center}
 .playb{width:54px;height:54px;border-radius:27px;border:0;background:var(--acc);color:#fff;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .playb svg{width:24px;height:24px}
 .lm{display:flex;padding:3px;border-radius:22px;background:var(--chip);flex:1;max-width:280px}
@@ -127,11 +144,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .tempo{flex:none;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14px}
 </style>
 <div class="player" id="player" hidden><div class="in">
-  <button class="ib" id="another" aria-label="Outra variação" title="Outra variação" style="border:1px solid var(--line)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
-  <button class="playb" id="play" aria-label="Ouvir"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-  <div style="flex:1"></div>
-  <button class="tempo" id="learnBtn" aria-label="Aprender esta canção"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-3px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Aprender</button>
-  <button class="tempo" id="tempoBtn" aria-label="Andamento">♩ 80</button>
+  <div class="mix" id="mix" role="group" aria-label="Partes da folha"></div>
+  <div class="acts">
+    <button class="act pri" id="play"></button>
+    <button class="act" id="learnBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Praticar</button>
+    <button class="act" id="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Imprimir</button>
+    <button class="ib dk" id="dock" aria-label="Esconder opções" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
 </div></div>
 
 <style>
@@ -289,19 +308,27 @@ function render() {
   try { A = E.arrange(s, cur); } catch (e) { $('sheet').innerHTML = '<p style="padding:20px">Não foi possível gerar esta folha: ' + esc(e.message) + '</p>'; return; }
   const fam = E.familyOf(s), tname = cur.tech === 'auto' ? TECHN[fam[0]].name : TECHN[cur.tech].name, P = cur.parts;
   const noMel = !s.notes.length;
-  $('parts').innerHTML = ['mel', 'gtr', 'pno'].filter(k => !(k === 'mel' && noMel)).map(k => `<button class="pt" data-part="${k}" aria-pressed="${!!P[k]}"><span class="bx">${P[k] ? '✓' : ''}</span>${PARTN[k]}</button>`).join('') + (noMel ? '<span class="note" style="align-self:center">Esta canção não tem melodia.</span>' : '');
-  const chips = [];
-  if (P.pno) chips.push(['tech', tname + (cur.vary === 'frase' ? ' <small>· muda por frase</small>' : '')], ['level', LNAME[cur.level] + ' <small>· ' + (cur.maxN || 3) + ' notas · ' + dots(A.diff) + '</small>']);
-  else if (!noMel) chips.push(['level', 'Nível · ' + MLNAME[cur.melLevel || 'normal']]);
-  chips.push(['key', 'Tom ' + esc(A.song.key)], ['view', 'Ver']);
-  $('recipe').innerHTML = chips.map(([k, t]) => `<button class="rc" data-panel="${k}">${t}</button>`).join('');
-  $('who').textContent = whoText();
-  $('learnBtn').hidden = !!LS;
-  document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lm === cur.lm));
-  $('tempoBtn').textContent = '♩ ' + cur.bpm;
-  $('another').hidden = cur.vary !== 'frase';
+  $('mix').innerHTML = mixHTML(s);
+  $('meta').textContent = 'Tom ' + A.song.key + ' · ♩ ' + cur.bpm;
+  $('player').classList.toggle('min', !!prefs.dockMin);
+  setTimeout(padDock, 0);
   $('charts').innerHTML = chartsHTML(); $('charts').hidden = !$('charts').innerHTML;
   drawScore();
+}
+const TSHORT = { longas: 'Longas', blocos: 'Blocos', baixo: 'Baixo', arpejo: 'Arpejo', alberti: 'Alberti', oitavas: 'Oitavas', sincopa: 'Síncopa', arpejado: 'Harpa' };
+function padDock() { if (cur) $('vSong').style.paddingBottom = ($('player').hidden ? 120 : $('player').offsetHeight + 24) + 'px'; }
+function mixHTML(s) {
+  const P = cur.parts, noMel = !s.notes.length, eff = cur.tech === 'auto' ? A.base : cur.tech;
+  const sw = k => `<button class="pw" role="switch" data-part="${k}" aria-checked="${!!P[k]}"><span class="k"></span>${k === 'gtr' ? 'Guitarra' : PARTN[k]}</button>`;
+  const sg = (set, list, curV, cls) => `<div class="sg${cls ? ' ' + cls : ''}">${list.map(([v, n, al]) => `<button data-set="${set}" data-v="${v}" aria-pressed="${String(curV) === String(v)}"${al ? ` aria-label="${al}"` : ''}>${n}</button>`).join('')}</div>`;
+  let h = '';
+  if (!noMel) h += `<div class="mr">${sw('mel')}${!P.mel ? '<span class="mm">desligada</span>' : P.pno ? '<span class="mm">na mão direita do piano</span>' : sg('melLevel', [['simples', 'Simples'], ['normal', 'Normal'], ['maos', '2 mãos']], cur.melLevel || 'normal')}</div>`;
+  const tl = ['longas', 'blocos', 'arpejo']; if (!tl.includes(eff)) tl[2] = eff;
+  h += `<div class="mr">${sw('pno')}${P.pno ? `<div class="sg">${tl.map(t => `<button data-set="tech" data-v="${t}" aria-pressed="${eff === t}">${TSHORT[t]}</button>`).join('')}<button data-panel="tech" aria-label="Mais estilos">+</button></div>` : '<span class="mm">desligado</span>'}</div>`;
+  if (P.pno) h += `<div class="mr sub"><span class="lab2">Nível e notas por mão</span>${sg('level', [['facil', 'Fácil'], ['intermedio', 'Médio'], ['avancado', 'Difícil']], cur.level)}${sg('maxN', [[2, '2', '2 notas por mão'], [3, '3', '3 notas por mão'], [4, '4', '4 notas por mão']], cur.maxN || 3, 'n')}</div>`;
+  let cap = 0; try { cap = E.capoFor(A.song.key, [...new Set(A.song.chords.map(c => c.c))]); } catch (e) {}
+  h += `<div class="mr">${sw('gtr')}<span class="mm">${P.gtr ? (cap ? 'capo na ' + cap + '.ª casa' : 'sem capo') + (cur.vary === 'frase' && P.pno ? '' : '') : 'desligada'}</span>${P.pno && cur.vary === 'frase' ? '<button class="ib dk" id="another" aria-label="Outra variação" title="Outra variação" style="width:38px;height:38px">↻</button>' : ''}</div>`;
+  return h;
 }
 function chartsHTML(force, arr, parts) {
   arr = arr || A; parts = parts || cur.parts;
@@ -364,25 +391,33 @@ const PANELS = {
     }
     return h + '</div>';
   }],
-  view: ['O que ver na folha', () => `<p class="sec">Números dos dedos</p><div class="seg2">${FING.map(([k, n]) => `<button data-set="fing" data-v="${k}" aria-pressed="${cur.fing === k}">${n}</button>`).join('')}</div>
+  view: ['O que ver na folha', () => `<p class="sec" style="margin-top:4px">Números dos dedos</p><div class="seg2">${FING.map(([k, n]) => `<button data-set="fing" data-v="${k}" aria-pressed="${cur.fing === k}">${n}</button>`).join('')}</div>
     <p class="note">"Essenciais" mostra o dedo quando a mão muda de posição.</p>
     <p class="sec">Como escolher os dedos</p><div class="seg2">${[['pos', 'Por posições'], ['livre', 'Livre']].map(([k, n]) => `<button data-set="fingStyle" data-v="${k}" aria-pressed="${(cur.fingStyle || 'pos') === k}">${n}</button>`).join('')}</div>
     <p class="note">"Por posições": a mão fica numa posição de cinco dedos (indicada por baixo da nota, por exemplo "1 em Dó") e só muda quando as notas não cabem, como no Simply Piano. "Livre": os dedos mudam nota a nota para o menor esforço.</p>
     <label class="tglrow">Diagramas da guitarra (com a guitarra ligada)<input type="checkbox" data-pref="gtrCharts" ${prefs.gtrCharts ? 'checked' : ''}></label>
     <label class="tglrow">Diagramas dos acordes no piano (com o piano ligado)<input type="checkbox" data-pref="pianoCharts" ${prefs.pianoCharts ? 'checked' : ''}></label>
     <p class="note" style="margin-top:12px">${esc(songById(cur.id).o)}</p>${songById(cur.id).src === 'importada' ? '<div class="foot"><button class="btn" data-act="delSong">Apagar esta canção</button></div>' : ''}`],
-  tempo: ['Andamento', () => `<p style="font:700 34px Fraunces,serif;margin:4px 0" id="tempoVal">♩ = ${cur.bpm}</p><input class="range" type="range" min="40" max="200" value="${cur.bpm}" id="tempoR" aria-label="Andamento">
-    <div class="seg2" style="margin-top:10px">${[0.6, 0.75, 1].map(f => `<button data-tf="${f}" aria-pressed="${Math.round(songById(cur.id).bpm * f) === cur.bpm}">${f === 1 ? 'Original' : Math.round(f * 100) + '%'}</button>`).join('')}</div>
-    <label class="tglrow" style="margin-top:8px">Contar um compasso antes de começar (em "Tocar comigo")<input type="checkbox" data-pref="countIn" ${prefs.countIn ? 'checked' : ''}></label>`],
+  settings: ['Definições', () => {
+    const s = songById(cur.id), cap = (() => { try { return E.capoFor(A.song.key, [...new Set(A.song.chords.map(c => c.c))]); } catch (e) { return 0; } })();
+    return `<p class="sec" style="margin-top:0">Tom</p><div class="stp"><button class="btn" data-set="semis" data-v="${Math.max(-6, cur.semis - 1)}" aria-label="Meio-tom abaixo">−</button><b>${esc(A.song.key)}</b><button class="btn" data-set="semis" data-v="${Math.min(6, cur.semis + 1)}" aria-label="Meio-tom acima">+</button>${cur.semis ? `<button class="btn" data-set="semis" data-v="0">Original (${esc(s.key)})</button>` : ''}</div>
+    <p class="note">${cur.semis ? (cur.semis > 0 ? '+' : '−') + Math.abs(cur.semis) + ' meio-tom' + (Math.abs(cur.semis) > 1 ? 's' : '') + ' do original. ' : 'O tom em que a canção foi escrita. '}${cur.parts.gtr ? (cap ? 'Guitarra com capo na ' + cap + '.ª casa.' : 'Fácil na guitarra, sem capo.') : ''}</p>
+    <p class="sec">Andamento</p>` + PANELS.tempo[1]() + '<p class="sec" style="margin-top:18px">Na folha</p>' + PANELS.view[1]();
+  }],
+  tempo: ['Andamento', () => `<p style="font:700 26px Fraunces,serif;margin:0" id="tempoVal">♩ = ${cur.bpm}</p><input class="range" type="range" min="40" max="200" value="${cur.bpm}" id="tempoR" aria-label="Andamento">
+    <div class="seg2" style="margin-top:10px">${[0.6, 0.75, 1].map(f => `<button data-tf="${f}" aria-pressed="${Math.round(songById(cur.id).bpm * f) === cur.bpm}">${f === 1 ? 'Original' : Math.round(f * 100) + '%'}</button>`).join('')}</div>`],
   mine: ['Tocar comigo', () => `<p class="muted" style="margin:0 0 6px">O que tocas tu? O computador toca as outras partes ligadas e a pauta vai marcando onde estás.</p><div class="ch">${onParts().map(k => choice('data-mine="' + k + '"', cur.mine.includes(k), PARTN[k], k === 'mel' ? (cur.parts.pno ? 'A mão direita da pauta.' : 'A linha da melodia.') : k === 'pno' ? (cur.parts.mel ? 'A mão esquerda da pauta (o acompanhamento).' : 'Os acordes nas duas mãos.') : 'Os acordes e a batida da guitarra.')).join('')}</div><p class="note">Podes escolher mais do que uma.</p><div class="foot"><button class="btn pri" data-act="playNow">▶ Começar</button></div>`],
-  learn: ['Aprender esta canção', () => {
-    const hasMel = songById(cur.id).notes.length > 0;
-    if (!hasMel && learnWhat === 'mel') learnWhat = 'rh';
-    const whatOpts = (hasMel ? [['mel', 'Melodia', 'Uma nota de cada vez, na mão direita.']] : []).concat([['rh', 'Acordes do piano — mão direita', 'Os acordes da canção, um de cada vez, com o número de notas que escolheste no nível.'], ['both', 'Acordes do piano — duas mãos', 'O acorde na direita e a nota base na esquerda, ao mesmo tempo.']]);
-    return `<p class="muted" style="margin:0 0 8px">A página espera por ti: mostra o que tocar a vermelho, na pauta e no teclado, e só avança quando acertas. O tempo não conta.</p>
-    <p class="sec">O que vais aprender</p><div class="ch">${whatOpts.map(([k, n, d]) => choice('data-lw="' + k + '"', learnWhat === k, n, d)).join('')}</div>
-    ${learnWhat !== 'mel' ? '<p class="note">Para aprender os acordes, a folha passa a mostrar só o piano, com os acordes seguros (técnica "Notas longas"). Ao sair, volta ao que tinhas.</p>' : ''}
-    <p class="sec">Como a página te ouve</p><div class="ch">${choice('data-lin="midi"', learnIn === 'midi', 'Piano digital (MIDI)', navigator.requestMIDIAccess ? 'Liga o piano ao computador ou telemóvel por USB ou Bluetooth. É a forma mais certa, sobretudo para acordes.' : 'Este navegador não suporta piano por cabo (o Safari no iPhone e iPad não suporta). Usa o microfone, ou o Chrome num computador ou Android.')}${choice('data-lin="mic"', learnIn === 'mic', 'Microfone', learnWhat === 'mel' ? 'Põe o telemóvel perto do piano, num sítio calmo. Funciona bem para notas uma a uma.' : 'Experimental para acordes: ouve que notas estão a soar, mas pode enganar-se, sobretudo em acordes graves. Toca firme e segura o acorde.')}</div>
+  learn: ['Praticar', () => {
+    const P = cur.parts, opts = [];
+    if (P.mel) opts.push(['mel', 'Melodia', P.pno ? 'A nota de cima da mão direita, uma de cada vez.' : 'Uma nota de cada vez.']);
+    if (P.pno && !P.mel) opts.push(['rh', 'Acordes — mão direita', 'O que está na pauta de cima, um passo de cada vez.'], ['both', 'Acordes — duas mãos', 'A mão direita e a nota da esquerda, ao mesmo tempo.']);
+    if (!opts.find(o => o[0] === learnWhat)) learnWhat = opts[0][0];
+    const eff = cur.tech === 'auto' ? A.base : cur.tech;
+    return `<p class="muted" style="margin:0 0 8px">Pratica exatamente o que está na folha. O que tocar fica a vermelho, na pauta e no teclado, e só avança quando acertas. O tempo não conta.</p>
+    ${opts.length > 1 ? `<p class="sec">O que praticar</p><div class="ch">${opts.map(([k, n, d]) => choice('data-lw="' + k + '"', learnWhat === k, n, d)).join('')}</div>` : ''}
+    ${learnWhat !== 'mel' && !['longas', 'blocos', 'baixo'].includes(eff) ? '<p class="note">Com o estilo ' + TSHORT[eff] + ' as notas do acorde aparecem uma a uma. Para treinar os acordes inteiros, escolhe Longas ou Blocos no piano.</p>' : ''}
+    ${P.mel && P.pno ? '<p class="note">Para praticar os acordes, desliga a melodia.</p>' : ''}
+    <p class="sec">Como a página te ouve</p><div class="ch">${choice('data-lin="midi"', learnIn === 'midi', 'Piano digital (MIDI)', navigator.requestMIDIAccess ? 'Liga o piano ao computador ou telemóvel por USB ou Bluetooth. É a forma mais certa, sobretudo para acordes.' : 'Este navegador não suporta piano por cabo (o Safari no iPhone e iPad não suporta). Usa o microfone, ou o Chrome num computador ou Android.')}${choice('data-lin="mic"', learnIn === 'mic', 'Microfone', learnWhat === 'mel' ? 'Põe o telemóvel perto do piano, num sítio calmo. Funciona bem para notas uma a uma.' : 'Experimental para acordes: pode enganar-se, sobretudo em acordes graves. Toca firme e segura o acorde.')}</div>
     <p class="note">Uma nota certa noutra oitava também conta.</p>
     <div class="foot"><button class="btn pri" data-act="lStart">Começar</button></div>`;
   }],
@@ -405,7 +440,7 @@ function startFollow(bpm, delayMs) {
   followT = setTimeout(() => { try { follow = new ABCJS.TimingCallbacks(vo, { qpm: A && A.M.beat === 3 ? bpm * 2 / 3 : bpm, eventCallback: ev => { clearHi(); if (ev) (ev.elements || []).forEach(g => g.forEach(el => el.classList.add('tocar'))); } }); follow.start(); } catch (e) { follow = null; } }, delayMs || 0);
 }
 const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>', STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>';
-function setPlayBtn(on) { $('play').innerHTML = on ? STOP_ICON : PLAY_ICON; $('play').setAttribute('aria-label', on ? 'Parar' : 'Ouvir'); }
+function setPlayBtn(on) { $('play').innerHTML = (on ? STOP_ICON : PLAY_ICON) + (on ? 'Parar' : 'Ouvir'); }
 function stopAudio() { if (audio) { audio.pause(); try { audio.currentTime = 0; } catch (e) {} } playing = false; stopFollow(); setPlayBtn(false); }
 function partOf(e, arr) { if (e.g) return 'gtr'; if (e.mel) return 'mel'; if (arr.mode === 'acordes') return 'pno'; return e.h ? 'pno' : 'mel'; }
 function eventsFor(arr, lm, mine, parts) {
@@ -644,11 +679,9 @@ async function learnStart() {
   const s = songById(cur.id);
   if (learnWhat === 'mel' && !s.notes.length) learnWhat = 'rh';
   stopAudio(); closePanel(); learnStop(true);
-  if (learnWhat === 'mel') { if (!cur.parts.mel) { cur.parts.mel = true; render(); } }
-  else { learnSaved = { parts: Object.assign({}, cur.parts), tech: cur.tech }; cur.parts = { mel: false, gtr: cur.parts.gtr, pno: true }; cur.tech = 'longas'; render(); }
   LS = { tg: learnTargets(), i: 0, wrong: 0, need: false, stable: 0, last: null, peak: 0, held: new Set(), fresh: true, okFrames: 0 };
   if (!LS.tg.length) { toast('Esta canção não tem nada para aprender aqui.'); LS = null; return; }
-  $('learn').hidden = false; $('player').hidden = true; lShow('');
+  $('learn').hidden = false; $('player').hidden = true; padDock(); lShow('');
   try { if (learnIn === 'midi') await midiOn(); else await micOn(); }
   catch (e) { lShow(learnIn === 'midi' ? 'Não encontrei um piano digital. Liga-o e tenta outra vez, ou usa o microfone.' : 'Não consegui usar o microfone. Confirma que deste autorização ao navegador.', 'bad'); }
   lRender();
@@ -657,7 +690,7 @@ function learnStop(silent) {
   if (LS) { LS.tg.forEach(t => markEls(t.els, null)); }
   if (MIC) { try { MIC.stream.getTracks().forEach(x => x.stop()); MIC.ctx.close(); } catch (e) {} cancelAnimationFrame(MIC.raf); MIC = null; }
   if (MIDI) { MIDI.inputs.forEach(i => i.onmidimessage = null); MIDI.onstatechange = null; MIDI = null; }
-  LS = null; $('learn').hidden = true; if (!silent && cur) $('player').hidden = false;
+  LS = null; $('learn').hidden = true; if (!silent && cur) { $('player').hidden = false; padDock(); }
   if (learnSaved && cur) { cur.parts = learnSaved.parts; cur.tech = learnSaved.tech; learnSaved = null; if (!silent) render(); }
   learnSaved = null;
 }
@@ -805,7 +838,7 @@ document.addEventListener('click', e => {
     case 'back': location.hash = 'inicio'; break;
     case 'fav': saveFav(); break;
     case 'backup': backup(); break;
-    case 'learnBtn': { const p = PANELS.learn; panel(p[0], p[1]); break; }
+    case 'learnBtn': { if (!cur.parts.mel && !cur.parts.pno) { toast('Liga a melodia ou o piano para praticar.'); break; } const p = PANELS.learn; panel(p[0], p[1]); break; }
     case 'lStart': learnStart(); break;
     case 'lStop': learnStop(); break;
     case 'lRestart': if (LS || cur) learnStart(); break;
@@ -816,7 +849,7 @@ document.addEventListener('click', e => {
     case 'play': play(); break;
     case 'playNow': closePanel(); play(); break;
     case 'another': cur.seed++; stopAudio(); render(); toast('Variação n.º ' + cur.seed + ': ' + A.techs.map(x => TECHN[x].name.toLowerCase()).join(' → ')); break;
-    case 'tempoBtn': panel(PANELS.tempo[0], PANELS.tempo[1]); break;
+    case 'dock': prefs.dockMin = !prefs.dockMin; savePrefs(); $('player').classList.toggle('min', prefs.dockMin); t.setAttribute('aria-expanded', !prefs.dockMin); t.setAttribute('aria-label', prefs.dockMin ? 'Mostrar opções' : 'Esconder opções'); padDock(); break;
     case 'chordsGo': try { draft = IMP.fromChords({ title: $('cTitle').value.trim(), meter: $('cMeter').value, key: $('cKey').value, bpm: +$('cBpm').value || 96, text: $('cText').value }); editBar = null; impGo(2); } catch (er) { impGo(1, 'Não consegui criar: ' + er.message + '.'); } break;
     case 'abcGo': try { draft = IMP.fromABC($('abcText').value); editBar = null; impGo(2); } catch (er) { impGo(1, 'Não consegui ler esta notação: ' + er.message); } break;
     case 'iPlay': { keepDraftFields(); if (playing) { stopAudio(); t.textContent = '▶ Ouvir'; break; } const w = buildWav(draftArr(), draft.bpm, 'tudo', [], false, { mel: true, pno: true }); if (audio) audio.pause(); audio = new Audio(w.url); audio.addEventListener('ended', () => { playing = false; const b = $('iPlayB'); if (b) b.textContent = '▶ Ouvir'; }); audio.play().catch(() => {}); playing = true; t.textContent = '■ Parar'; break; }
@@ -840,7 +873,7 @@ document.addEventListener('change', e => {
   if (t.id === 'iKey') { keepDraftFields(); drawDraft(); }
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'tempoR') { cur.bpm = +e.target.value; $('tempoVal').textContent = '♩ = ' + cur.bpm; $('tempoBtn').textContent = '♩ ' + cur.bpm; stopAudio(); document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', Math.round(songById(cur.id).bpm * +b.dataset.tf) === cur.bpm)); }
+  if (e.target.id === 'tempoR') { cur.bpm = +e.target.value; $('tempoVal').textContent = '♩ = ' + cur.bpm; $('meta').textContent = 'Tom ' + A.song.key + ' · ♩ ' + cur.bpm; stopAudio(); document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', Math.round(songById(cur.id).bpm * +b.dataset.tf) === cur.bpm)); }
   if (e.target.id === 'q') { filt.q = e.target.value; renderHome(); }
 });
 $('scrim').addEventListener('click', closePanel);
