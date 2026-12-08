@@ -183,7 +183,7 @@ textarea{width:100%;min-height:90px;font-family:ui-monospace,monospace;font-size
 </style>
 <div class="learn" id="learn" hidden><div class="in">
   <div class="lrow"><div class="lt"><b id="lNote">—</b><span id="lSub"></span></div>
-    <button class="btn" data-act="lHear">Ouvir a nota</button><button class="btn" data-act="lRestart">Recomeçar</button><button class="btn pri" data-act="lStop">Sair</button></div>
+    <button class="btn" data-act="lHear" id="lHearBtn">Ouvir</button><button class="btn" data-act="lRestart">Recomeçar</button><button class="btn pri" data-act="lStop">Sair</button></div>
   <div class="lkb" id="lKb"></div>
   <div class="meter" aria-hidden="true"><i id="lLevel"></i></div>
   <p class="lmsg" id="lMsg" role="status"></p>
@@ -293,7 +293,7 @@ function render() {
   chips.push(['key', 'Tom ' + esc(A.song.key)], ['view', 'Ver']);
   $('recipe').innerHTML = chips.map(([k, t]) => `<button class="rc" data-panel="${k}">${t}</button>`).join('');
   $('who').textContent = whoText();
-  $('learnBtn').hidden = !cur.parts.mel;
+  $('learnBtn').hidden = !!LS;
   document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lm === cur.lm));
   $('tempoBtn').textContent = '♩ ' + cur.bpm;
   $('another').hidden = cur.vary !== 'frase';
@@ -371,10 +371,17 @@ const PANELS = {
     <div class="seg2" style="margin-top:10px">${[0.6, 0.75, 1].map(f => `<button data-tf="${f}" aria-pressed="${Math.round(songById(cur.id).bpm * f) === cur.bpm}">${f === 1 ? 'Original' : Math.round(f * 100) + '%'}</button>`).join('')}</div>
     <label class="tglrow" style="margin-top:8px">Contar um compasso antes de começar (em "Tocar comigo")<input type="checkbox" data-pref="countIn" ${prefs.countIn ? 'checked' : ''}></label>`],
   mine: ['Tocar comigo', () => `<p class="muted" style="margin:0 0 6px">O que tocas tu? O computador toca as outras partes ligadas e a pauta vai marcando onde estás.</p><div class="ch">${onParts().map(k => choice('data-mine="' + k + '"', cur.mine.includes(k), PARTN[k], k === 'mel' ? (cur.parts.pno ? 'A mão direita da pauta.' : 'A linha da melodia.') : k === 'pno' ? (cur.parts.mel ? 'A mão esquerda da pauta (o acompanhamento).' : 'Os acordes nas duas mãos.') : 'Os acordes e a batida da guitarra.')).join('')}</div><p class="note">Podes escolher mais do que uma.</p><div class="foot"><button class="btn pri" data-act="playNow">▶ Começar</button></div>`],
-  learn: ['Aprender esta canção', () => `<p class="muted" style="margin:0 0 8px">A página espera por ti: mostra a próxima nota da melodia na pauta e no teclado, e só avança quando a tocas certa. Não há pressa, o tempo não conta.</p>
-    <div class="ch">${choice('data-lin="midi"', learnIn === 'midi', 'Piano digital (MIDI)', navigator.requestMIDIAccess ? 'Liga o piano ao computador ou telemóvel por USB ou Bluetooth. É a forma mais certa.' : 'Este navegador não suporta piano por cabo (o Safari no iPhone e iPad não suporta). Usa o microfone, ou o Chrome num computador ou Android.')}${choice('data-lin="mic"', learnIn === 'mic', 'Microfone', 'Põe o telemóvel ou computador perto do piano, num sítio calmo. Funciona bem para notas uma a uma.')}</div>
-    <p class="note">Avaliamos a melodia${cur.parts.pno ? ' (a nota mais aguda da mão direita)' : ''}. Uma nota certa noutra oitava também conta.</p>
-    <div class="foot"><button class="btn pri" data-act="lStart">Começar</button></div>`],
+  learn: ['Aprender esta canção', () => {
+    const hasMel = songById(cur.id).notes.length > 0;
+    if (!hasMel && learnWhat === 'mel') learnWhat = 'rh';
+    const whatOpts = (hasMel ? [['mel', 'Melodia', 'Uma nota de cada vez, na mão direita.']] : []).concat([['rh', 'Acordes do piano — mão direita', 'Os acordes da canção, um de cada vez, com o número de notas que escolheste no nível.'], ['both', 'Acordes do piano — duas mãos', 'O acorde na direita e a nota base na esquerda, ao mesmo tempo.']]);
+    return `<p class="muted" style="margin:0 0 8px">A página espera por ti: mostra o que tocar a vermelho, na pauta e no teclado, e só avança quando acertas. O tempo não conta.</p>
+    <p class="sec">O que vais aprender</p><div class="ch">${whatOpts.map(([k, n, d]) => choice('data-lw="' + k + '"', learnWhat === k, n, d)).join('')}</div>
+    ${learnWhat !== 'mel' ? '<p class="note">Para aprender os acordes, a folha passa a mostrar só o piano, com os acordes seguros (técnica "Notas longas"). Ao sair, volta ao que tinhas.</p>' : ''}
+    <p class="sec">Como a página te ouve</p><div class="ch">${choice('data-lin="midi"', learnIn === 'midi', 'Piano digital (MIDI)', navigator.requestMIDIAccess ? 'Liga o piano ao computador ou telemóvel por USB ou Bluetooth. É a forma mais certa, sobretudo para acordes.' : 'Este navegador não suporta piano por cabo (o Safari no iPhone e iPad não suporta). Usa o microfone, ou o Chrome num computador ou Android.')}${choice('data-lin="mic"', learnIn === 'mic', 'Microfone', learnWhat === 'mel' ? 'Põe o telemóvel perto do piano, num sítio calmo. Funciona bem para notas uma a uma.' : 'Experimental para acordes: ouve que notas estão a soar, mas pode enganar-se, sobretudo em acordes graves. Toca firme e segura o acorde.')}</div>
+    <p class="note">Uma nota certa noutra oitava também conta.</p>
+    <div class="foot"><button class="btn pri" data-act="lStart">Começar</button></div>`;
+  }],
   print: ['Imprimir folhas', () => {
     const P = cur.parts, opts = [['junto', 'Tudo junto, como estás a ver', 'Uma folha com todas as partes ligadas.', true]];
     if (P.mel) opts.push(['mel', 'Folha da melodia', 'Só a melodia' + (P.gtr || P.pno ? ', com os nomes dos acordes' : '') + ', para quem canta ou toca a melodia.', false]);
@@ -584,32 +591,59 @@ async function saveDraft() {
 }
 
 // ================= APRENDER =================
-let learnIn = navigator.requestMIDIAccess ? 'midi' : 'mic', LS = null;
+let learnIn = navigator.requestMIDIAccess ? 'midi' : 'mic', learnWhat = 'mel', LS = null, learnSaved = null;
 const NOME = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
-function noteName(p) { const [L, a] = E.spellPc(((p % 12) + 12) % 12, A.K); return NOME[L] + (a === 1 ? '♯' : a === -1 ? '♭' : a === 2 ? '𝄪' : a === -2 ? '𝄫' : ''); }
-function learnTargets() {
+const pcOf = p => ((p % 12) + 12) % 12;
+function noteName(p) { const [L, a] = E.spellPc(pcOf(p), A.K); return NOME[L] + (a === 1 ? '♯' : a === -1 ? '♭' : a === 2 ? '𝄪' : a === -2 ? '𝄫' : ''); }
+function timings() {
   const bpm = effBpm(cur.bpm), q = A.M.beat === 3 ? bpm * 2 / 3 : bpm;
   let nt = []; try { nt = new ABCJS.TimingCallbacks(vo, { qpm: q }).noteTimings.filter(e => e.type === 'event' && e.elements && e.elements.length); } catch (e) {}
-  const tg = A.RH.filter(e => !e.cont && e.ps && e.ps.length).map(e => { const top = e.ps[e.ps.length - 1], ms = e.s * 30 / bpm * 1000; let ev = null, bd = 40; nt.forEach(x => { const dd = Math.abs(x.milliseconds - ms); if (dd < bd) { bd = dd; ev = x; } }); const bar = A.song.bars.findIndex(b => e.s >= b.s - 1e-9 && e.s < b.s + b.len - 1e-9); return { p: top, s: e.s, f: e.f ? e.f[e.f.length - 1] : null, els: ev ? ev.elements.flat() : [], bar, tries: 0 }; });
-  return tg;
+  return s => { const ms = s * 30 / bpm * 1000; let ev = null, bd = 40; nt.forEach(x => { const dd = Math.abs(x.milliseconds - ms); if (dd < bd) { bd = dd; ev = x; } }); return ev ? ev.elements.flat() : []; };
+}
+const barOf = s => A.song.bars.findIndex(b => s >= b.s - 1e-9 && s < b.s + b.len - 1e-9);
+function learnTargets() {
+  const elsAt = timings();
+  if (learnWhat === 'mel') return A.RH.filter(e => !e.cont && e.ps && e.ps.length).map(e => ({ kind: 'n', p: e.ps[e.ps.length - 1], s: e.s, f: e.f ? e.f[e.f.length - 1] : null, els: elsAt(e.s), bar: barOf(e.s), tries: 0 }));
+  const out = [];
+  A.RH.filter(e => !e.cont && e.ps && e.ps.length).forEach(e => {
+    const last = out[out.length - 1];
+    const lh = learnWhat === 'both' ? (A.LH.find(l => l.s <= e.s + 1e-9 && l.s + l.d > e.s + 1e-9) || null) : null;
+    const lps = lh ? lh.ps.slice() : [];
+    if (last && last.ps.join() === e.ps.join() && last.lps.join() === lps.join()) { last.els = last.els.concat(elsAt(e.s)); return; }
+    out.push({ kind: 'c', name: e.ch || '', ps: e.ps.slice(), f: e.f || [], lps, lf: lh && lh.f ? lh.f : [], s: e.s, els: elsAt(e.s), bar: barOf(e.s), tries: 0 });
+  });
+  return out;
 }
 function markEls(els, cls) { els.forEach(el => { el.classList.remove('alvo', 'certo', 'quase'); if (cls) el.classList.add(cls); }); }
 function lShow(msg, kind) { const m = $('lMsg'); m.textContent = msg || ''; m.className = 'lmsg' + (kind ? ' ' + kind : ''); }
+const reqPcs = t => [...new Set((t.kind === 'n' ? [t.p] : t.ps.concat(t.lps)).map(pcOf))];
 function lRender() {
   const t = LS.tg[LS.i];
   if (!t) return;
   markEls(t.els, 'alvo');
   if (t.els[0]) { const r = t.els[0].getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 260) t.els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  $('lNote').textContent = noteName(t.p) + (t.f ? ' · dedo ' + t.f : '');
-  $('lSub').textContent = 'Nota ' + (LS.i + 1) + ' de ' + LS.tg.length + ' · compasso ' + (t.bar + 1) + ' · ' + (learnIn === 'midi' ? 'piano digital' : 'microfone');
-  const lo = Math.floor((t.p - 7) / 12) * 12, hi = lo + 23 + (t.p > lo + 19 ? 12 : 0);
-  $('lKb').innerHTML = E.keysDiagram('', [t.p], [t.f || ''], lo, hi, 14);
+  const how = learnIn === 'midi' ? 'piano digital' : 'microfone';
+  if (t.kind === 'n') {
+    $('lNote').textContent = noteName(t.p) + (t.f ? ' · dedo ' + t.f : '');
+    $('lSub').textContent = 'Nota ' + (LS.i + 1) + ' de ' + LS.tg.length + ' · compasso ' + (t.bar + 1) + ' · ' + how;
+    const lo = Math.floor((t.p - 7) / 12) * 12, hi = lo + 23 + (t.p > lo + 19 ? 12 : 0);
+    $('lKb').innerHTML = E.keysDiagram('', [t.p], [t.f || ''], lo, hi, 14);
+  } else {
+    $('lNote').textContent = (t.name ? t.name + ' · ' : '') + t.ps.map(noteName).join(' ') + (t.lps.length ? '  +  ' + t.lps.map(noteName).join(' ') + ' (esq.)' : '');
+    $('lSub').textContent = 'Acorde ' + (LS.i + 1) + ' de ' + LS.tg.length + ' · compasso ' + (t.bar + 1) + ' · ' + how + ' · segura todas as notas juntas';
+    const all = t.ps.concat(t.lps), lo = Math.floor((Math.min(...all) - 2) / 12) * 12, hi = Math.max(lo + 23, Math.ceil((Math.max(...all) + 2) / 12) * 12 - 1);
+    const fs = t.ps.map((p, i) => t.f[i] || '').concat(t.lps.map((p, i) => t.lf[i] || ''));
+    $('lKb').innerHTML = E.keysDiagram('', all, fs, lo, hi, hi - lo > 30 ? 10 : 14);
+  }
 }
 async function learnStart() {
-  if (!cur.parts.mel) { toast('Liga a Melodia para aprender.'); return; }
+  const s = songById(cur.id);
+  if (learnWhat === 'mel' && !s.notes.length) learnWhat = 'rh';
   stopAudio(); closePanel(); learnStop(true);
-  LS = { tg: learnTargets(), i: 0, wrong: 0, need: false, stable: 0, last: null, peak: 0 };
-  if (!LS.tg.length) { toast('Esta canção não tem notas para aprender.'); LS = null; return; }
+  if (learnWhat === 'mel') { if (!cur.parts.mel) { cur.parts.mel = true; render(); } }
+  else { learnSaved = { parts: Object.assign({}, cur.parts), tech: cur.tech }; cur.parts = { mel: false, gtr: cur.parts.gtr, pno: true }; cur.tech = 'longas'; render(); }
+  LS = { tg: learnTargets(), i: 0, wrong: 0, need: false, stable: 0, last: null, peak: 0, held: new Set(), fresh: true, okFrames: 0 };
+  if (!LS.tg.length) { toast('Esta canção não tem nada para aprender aqui.'); LS = null; return; }
   $('learn').hidden = false; $('player').hidden = true; lShow('');
   try { if (learnIn === 'midi') await midiOn(); else await micOn(); }
   catch (e) { lShow(learnIn === 'midi' ? 'Não encontrei um piano digital. Liga-o e tenta outra vez, ou usa o microfone.' : 'Não consegui usar o microfone. Confirma que deste autorização ao navegador.', 'bad'); }
@@ -620,61 +654,110 @@ function learnStop(silent) {
   if (MIC) { try { MIC.stream.getTracks().forEach(x => x.stop()); MIC.ctx.close(); } catch (e) {} cancelAnimationFrame(MIC.raf); MIC = null; }
   if (MIDI) { MIDI.inputs.forEach(i => i.onmidimessage = null); MIDI.onstatechange = null; MIDI = null; }
   LS = null; $('learn').hidden = true; if (!silent && cur) $('player').hidden = false;
+  if (learnSaved && cur) { cur.parts = learnSaved.parts; cur.tech = learnSaved.tech; learnSaved = null; if (!silent) render(); }
+  learnSaved = null;
 }
+function advance(t) {
+  markEls(t.els, t.tries ? 'quase' : 'certo'); LS.i++;
+  if (LS.i >= LS.tg.length) return lDone();
+  lShow(t.tries ? 'Certo. Próximo.' : 'Certo!', 'good'); lRender();
+}
+// uma nota (melodia)
 function played(m) {
-  if (!LS) return; const t = LS.tg[LS.i]; if (!t) return;
-  if (((m - t.p) % 12 + 12) % 12 === 0) {
-    markEls(t.els, t.tries ? 'quase' : 'certo'); LS.i++;
-    if (LS.i >= LS.tg.length) return lDone();
-    const nx = LS.tg[LS.i]; lShow(t.tries ? 'Certo. Próxima.' : 'Certo!', 'good'); lRender(); void nx;
-  } else { t.tries++; LS.wrong++; lShow('Tocaste ' + noteName(m) + '. A nota é ' + noteName(t.p) + '.', 'bad'); }
+  if (!LS || LS.done) return; const t = LS.tg[LS.i]; if (!t) return;
+  if (t.kind === 'c') return;
+  if (pcOf(m - t.p) === 0) advance(t);
+  else { t.tries++; LS.wrong++; lShow('Tocaste ' + noteName(m) + '. A nota é ' + noteName(t.p) + '.', 'bad'); }
+}
+// acordes: compara o conjunto de notas que estão a soar
+function chordCheck(pcsHeld, final) {
+  if (!LS || LS.done) return; const t = LS.tg[LS.i]; if (!t || t.kind !== 'c') return;
+  const req = reqPcs(t), held = [...pcsHeld], missing = req.filter(x => !held.includes(x)), extra = held.filter(x => !req.includes(x));
+  if (!missing.length && !extra.length) { advance(t); return true; }
+  if (final && held.length) {
+    t.tries++; LS.wrong++;
+    const nm = pc => noteName(pc + 60);
+    lShow((missing.length ? 'Falta: ' + missing.map(nm).join(', ') + '. ' : '') + (extra.length ? 'A mais: ' + extra.map(nm).join(', ') + '.' : ''), 'bad');
+  }
+  return false;
 }
 function lDone() {
   const tot = LS.tg.length, first = LS.tg.filter(t => !t.tries).length, bars = [...new Set(LS.tg.filter(t => t.tries).map(t => t.bar + 1))];
-  $('lNote').textContent = 'Chegaste ao fim!'; $('lSub').textContent = first + ' de ' + tot + ' notas certas à primeira (' + Math.round(first / tot * 100) + '%).';
-  $('lKb').innerHTML = ''; lShow(bars.length ? 'Compassos a rever: ' + bars.join(', ') + ' (as notas a laranja).' : 'Sem erros. Experimenta um nível acima ou um andamento mais rápido.', bars.length ? '' : 'good');
+  const what = LS.tg[0].kind === 'n' ? 'notas' : 'acordes';
+  $('lNote').textContent = 'Chegaste ao fim!'; $('lSub').textContent = first + ' de ' + tot + ' ' + what + ' certos à primeira (' + Math.round(first / tot * 100) + '%).';
+  $('lKb').innerHTML = ''; lShow(bars.length ? 'Compassos a rever: ' + bars.join(', ') + ' (a laranja).' : 'Sem erros. Experimenta um nível acima ou mais notas por acorde.', bars.length ? '' : 'good');
   LS.done = true;
 }
 // piano digital
-let MIDI = null;
+let MIDI = null, chordTimer = null;
+window.__learn = () => ({ LS, cur });
 async function midiOn() {
   if (!navigator.requestMIDIAccess) throw new Error('sem MIDI');
   MIDI = await navigator.requestMIDIAccess();
-  const hook = () => { let n = 0; MIDI.inputs.forEach(inp => { n++; inp.onmidimessage = ev => { const [st, note, vel] = ev.data; if ((st & 0xf0) === 0x90 && vel > 0) played(note); }; }); return n; };
-  MIDI.onstatechange = () => { const n = hook(); lShow(n ? 'Piano ligado. Toca a nota a vermelho.' : 'O piano desligou-se.', n ? 'good' : 'bad'); };
-  if (!hook()) lShow('Liga o piano agora; aparece aqui quando for detetado.', 'bad'); else lShow('Piano ligado. Toca a nota a vermelho.', 'good');
+  const onMsg = ev => {
+    if (!LS) return;
+    const [st, note, vel] = ev.data, on = (st & 0xf0) === 0x90 && vel > 0, off = (st & 0xf0) === 0x80 || ((st & 0xf0) === 0x90 && vel === 0);
+    if (on) LS.held.add(note); else if (off) LS.held.delete(note); else return;
+    const t = LS.tg[LS.i]; if (!t) return;
+    if (t.kind === 'n') { if (on) played(note); return; }
+    if (on) LS.fresh = true;
+    if (!LS.fresh) return;
+    const pcs = new Set([...LS.held].map(pcOf));
+    clearTimeout(chordTimer);
+    if (chordCheck(pcs, false)) { LS.fresh = false; return; }
+    if (on && pcs.size >= reqPcs(t).length) chordTimer = setTimeout(() => { if (LS && LS.held.size) chordCheck(new Set([...LS.held].map(pcOf)), true); }, 450);
+  };
+  const hook = () => { let n = 0; MIDI.inputs.forEach(inp => { n++; inp.onmidimessage = onMsg; }); return n; };
+  MIDI.onstatechange = () => { const n = hook(); lShow(n ? 'Piano ligado. Toca o que está a vermelho.' : 'O piano desligou-se.', n ? 'good' : 'bad'); };
+  if (!hook()) lShow('Liga o piano agora; aparece aqui quando for detetado.', 'bad'); else lShow('Piano ligado. Toca o que está a vermelho.', 'good');
 }
-// microfone (deteção de altura YIN)
+// microfone: YIN para notas soltas, cromagrama para acordes
 let MIC = null;
 async function micOn() {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
-  const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(an);
-  const buf = new Float32Array(an.fftSize), half = an.fftSize / 2, d = new Float32Array(half);
+  const an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.5; ctx.createMediaStreamSource(stream).connect(an);
+  const full = new Float32Array(an.fftSize), N = 2048, buf = full.subarray(full.length - N), half = N / 2, d = new Float32Array(half), spec = new Float32Array(an.frequencyBinCount);
   MIC = { stream, ctx, raf: 0 };
-  lShow('A ouvir. Toca a nota a vermelho.', 'good');
+  lShow('A ouvir. Toca o que está a vermelho.', 'good');
+  const sr = ctx.sampleRate, binHz = sr / an.fftSize;
   const loop = () => {
     if (!MIC) return;
-    an.getFloatTimeDomainData(buf);
+    an.getFloatTimeDomainData(full);
     let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
     $('lLevel').style.width = Math.min(100, rms * 900) + '%';
     if (LS && !LS.done) {
       if (LS.need && (rms < Math.max(0.004, LS.peak * 0.45))) LS.need = false;
       LS.peak = Math.max(rms, LS.peak * 0.97);
-      if (rms > 0.012) {
-        // YIN
+      const t = LS.tg[LS.i];
+      if (t && t.kind === 'c') {
+        if (rms > 0.012 && !LS.need) {
+          an.getFloatFrequencyData(spec);
+          const ch = new Array(12).fill(0); let mx = 0;
+          for (let k = Math.ceil(70 / binHz); k < Math.min(spec.length, 1500 / binHz); k++) {
+            const mag = Math.pow(10, spec[k] / 20); if (mag < 1e-4) continue;
+            const midi = 69 + 12 * Math.log2(k * binHz / 440), pc = pcOf(Math.round(midi));
+            if (Math.abs(midi - Math.round(midi)) < 0.35) ch[pc] += mag * mag;
+          }
+          ch.forEach(v => mx = Math.max(mx, v));
+          const req = reqPcs(t), strong = ch.map((v, i) => v >= mx * 0.22 ? i : -1).filter(i => i >= 0);
+          const ok = req.every(pc => ch[pc] >= mx * 0.12) && strong.every(pc => req.includes(pc));
+          LS.okFrames = ok ? LS.okFrames + 1 : 0;
+          if (LS.okFrames >= 5) { LS.okFrames = 0; LS.need = true; advance(t); }
+        }
+      } else if (rms > 0.012) {
         for (let tau = 1; tau < half; tau++) { let sum = 0; for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; sum += x * x; } d[tau] = sum; }
         let run = 0, tau = -1; d[0] = 1;
         for (let t2 = 1; t2 < half; t2++) { run += d[t2]; d[t2] = d[t2] * t2 / (run || 1); }
-        const minT = Math.floor(ctx.sampleRate / 1400), maxT = Math.min(half - 2, Math.floor(ctx.sampleRate / 55));
+        const minT = Math.floor(sr / 1400), maxT = Math.min(half - 2, Math.floor(sr / 55));
         for (let t2 = minT; t2 < maxT; t2++) if (d[t2] < 0.15 && d[t2] <= d[t2 + 1]) { tau = t2; break; }
         if (tau > 0) {
-          const a = d[tau - 1], b = d[tau], c = d[tau + 1], sh = (a - c) / (2 * (a - 2 * b + c) || 1), f = ctx.sampleRate / (tau + (isFinite(sh) ? sh : 0));
+          const a = d[tau - 1], b = d[tau], c = d[tau + 1], sh = (a - c) / (2 * (a - 2 * b + c) || 1), f = sr / (tau + (isFinite(sh) ? sh : 0));
           const m = Math.round(69 + 12 * Math.log2(f / 440));
           if (m === LS.last) LS.stable++; else { if (LS.last != null && m !== LS.last) LS.need = false; LS.last = m; LS.stable = 1; }
           if (LS.stable === 4 && !LS.need) { LS.need = true; played(m); }
         }
-      } else { LS.stable = 0; LS.last = null; }
+      } else { LS.stable = 0; LS.last = null; LS.okFrames = 0; }
     }
     MIC.raf = requestAnimationFrame(loop);
   };
@@ -688,7 +771,7 @@ let pendingRecipe = null;
 window.addEventListener('hashchange', () => { closePanel(); route(); });
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-open],[data-fav],[data-unfav],[data-act],[data-panel],[data-set],[data-prev],[data-lm],[data-fg],[data-tg],[data-onb],[data-tf],[data-bar],[data-sugg],[data-part],[data-mine],[data-psel],[data-lin],button');
+  const t = e.target.closest('[data-open],[data-fav],[data-unfav],[data-act],[data-panel],[data-set],[data-prev],[data-lm],[data-fg],[data-tg],[data-onb],[data-tf],[data-bar],[data-sugg],[data-part],[data-mine],[data-psel],[data-lin],[data-lw],button');
   if (!t) return;
   const d = t.dataset;
   if (d.unfav) { e.stopPropagation(); removeFav(d.unfav); return; }
@@ -698,6 +781,7 @@ document.addEventListener('click', e => {
   if (d.part) { if (LS) learnStop(); const k = d.part; cur.parts[k] = !cur.parts[k]; if (!cur.parts.mel && !cur.parts.gtr && !cur.parts.pno) { const nm = !songById(cur.id).notes.length; cur.parts[nm ? 'pno' : 'mel'] = true; toast((nm ? 'O piano' : 'A melodia') + ' fica ligado: tem de haver pelo menos uma parte.'.replace('ligado', nm ? 'ligado' : 'ligada')); } if (k === 'gtr') { prefs.gtrDefault = cur.parts.gtr; savePrefs(); } stopAudio(); render(); return; }
   if (d.mine) { const k = d.mine; cur.mine = cur.mine.includes(k) ? cur.mine.filter(x => x !== k) : cur.mine.concat([k]); render(); refreshPanel(); return; }
   if (d.lin) { learnIn = d.lin; refreshPanel(); return; }
+  if (d.lw) { learnWhat = d.lw; refreshPanel(); return; }
   if (d.psel) { printSel = printSel || new Set(['junto']); printSel.has(d.psel) ? printSel.delete(d.psel) : printSel.add(d.psel); refreshPanel(); return; }
   if (d.panel) { const p = PANELS[d.panel]; panel(p[0], p[1]); return; }
   if (d.set) { let v = d.v; if (d.set === 'semis') v = +v; setCur(d.set, v); refreshPanel(); if (d.set === 'mine') {} return; }
@@ -721,7 +805,7 @@ document.addEventListener('click', e => {
     case 'lStart': learnStart(); break;
     case 'lStop': learnStop(); break;
     case 'lRestart': if (LS || cur) learnStart(); break;
-    case 'lHear': { const tt = LS && LS.tg[LS.i]; if (tt) { const a2 = new Audio(URL.createObjectURL(new Blob([E.wav([{ p: tt.p, s: 0, d: 3, v: 1 }], 3, 60)], { type: 'audio/wav' }))); a2.play().catch(() => {}); } break; }
+    case 'lHear': { const tt = LS && LS.tg[LS.i]; if (tt) { const a2 = new Audio(URL.createObjectURL(new Blob([E.wav((tt.kind === 'n' ? [tt.p] : tt.ps.concat(tt.lps)).map(p => ({ p, s: 0, d: 3, v: 0.8 })), 3, 60)], { type: 'audio/wav' }))); a2.play().catch(() => {}); } break; }
     case 'delSong': if (confirmDel === cur.id) { confirmDel = null; closePanel(); removeSong(cur.id); } else { confirmDel = cur.id; t.textContent = 'Carrega outra vez para confirmar'; } break;
     case 'pdf': printSel = new Set(['junto']); panel(PANELS.print[0], PANELS.print[1]); break;
     case 'doPrint': { const order = ['junto', 'mel', 'gtr', 'pno'].filter(k => printSel && printSel.has(k)); if (!order.length) { toast('Escolhe pelo menos uma folha.'); break; } closePanel(); exportPDF(order); break; }
