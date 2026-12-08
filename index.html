@@ -273,7 +273,7 @@ function renderOnb() {
 function openSong(id, recipe) {
   const s = songById(id); if (!s) { showHome(); return; }
   stopAudio();
-  cur = Object.assign({ id, parts: { mel: true, gtr: !!prefs.gtrDefault, pno: false }, tech: 'auto', level: prefs.level, vary: prefs.vary, seed: 1, semis: 0, fing: prefs.fing, fingStyle: prefs.fingStyle || 'pos', bpm: s.bpm, lm: 'tudo', mine: ['mel'] }, recipe || {});
+  cur = Object.assign({ id, parts: { mel: true, gtr: !!prefs.gtrDefault, pno: false }, tech: 'auto', level: prefs.level, vary: prefs.vary, seed: 1, semis: 0, fing: prefs.fing, fingStyle: prefs.fingStyle || 'pos', maxN: prefs.maxN || 3, bpm: s.bpm, lm: 'tudo', mine: ['mel'] }, recipe || {});
   if (recipe && recipe.mode && !recipe.parts) cur.parts = recipe.mode === 'acordes' ? { mel: false, gtr: false, pno: true } : { mel: true, gtr: recipe.mode === 'guitarra', pno: true };
   if (!s.notes.length) { cur.parts.mel = false; if (!cur.parts.pno && !cur.parts.gtr) { cur.parts.pno = true; cur.parts.gtr = true; } }
   cur.mode = engMode(cur.parts);
@@ -289,7 +289,7 @@ function render() {
   const noMel = !s.notes.length;
   $('parts').innerHTML = ['mel', 'gtr', 'pno'].filter(k => !(k === 'mel' && noMel)).map(k => `<button class="pt" data-part="${k}" aria-pressed="${!!P[k]}"><span class="bx">${P[k] ? '✓' : ''}</span>${PARTN[k]}</button>`).join('') + (noMel ? '<span class="note" style="align-self:center">Esta canção não tem melodia.</span>' : '');
   const chips = [];
-  if (P.pno) chips.push(['tech', tname + (cur.vary === 'frase' ? ' <small>· muda por frase</small>' : '')], ['level', LNAME[cur.level] + ' <small>' + dots(A.diff) + '</small>']);
+  if (P.pno) chips.push(['tech', tname + (cur.vary === 'frase' ? ' <small>· muda por frase</small>' : '')], ['level', LNAME[cur.level] + ' <small>· ' + (cur.maxN || 3) + ' notas · ' + dots(A.diff) + '</small>']);
   chips.push(['key', 'Tom ' + esc(A.song.key)], ['view', 'Ver']);
   $('recipe').innerHTML = chips.map(([k, t]) => `<button class="rc" data-panel="${k}">${t}</button>`).join('');
   $('who').textContent = whoText();
@@ -306,7 +306,7 @@ function chartsHTML(force, arr, parts) {
   if (parts.gtr && (force || prefs.gtrCharts)) { const G = E.guitarPlan(arr); html += `<div class="lab">Guitarra${G.capo ? ` — capo na ${G.capo}.ª casa (formas de ${esc(G.shapesKey)})` : ''}</div><div class="dg">${G.list.map(x => E.guitarDiagram(x.name + (G.capo ? ' (' + x.shapeName + ')' : ''), x.shape)).join('')}</div><p>Batida: ${esc(G.text)}</p>`; }
   if (parts.pno && (force || prefs.pianoCharts)) {
     if (arr.mode === 'acordes') { const ps = E.pianoShapes(arr); html += `<div class="lab">Piano — acordes como estão na pauta (mão direita)</div><div class="dg">${Object.entries(ps).map(([n, x]) => E.keysDiagram(n, x.v, x.f)).join('')}</div><p>Mão esquerda: a nota base de cada acorde${arr.level === 'avancado' ? ' em oitava' : ''}. As posições estão escolhidas para a mão quase não saltar.</p>`; }
-    else { const names = [...new Set(arr.song.chords.map(c => c.c))]; html += `<div class="lab">Piano — os acordes da canção</div><div class="dg">${names.map(n => { const k = E.chordKeys(n); return k ? E.keysDiagram(n, k.v, k.f, 60, 83, 10) : ''; }).join('')}</div><p>Cada acorde na posição base, com a nota que lhe dá o nome em baixo. Os números são os dedos da mão direita.</p>`; }
+    else { const names = [...new Set(arr.song.chords.map(c => c.c))]; html += `<div class="lab">Piano — os acordes da canção</div><div class="dg">${names.map(n => { const k = E.chordKeys(n, cur.maxN || 3); return k ? E.keysDiagram(n, k.v, k.f, 60, 83, 10) : ''; }).join('')}</div><p>${(cur.maxN || 3) >= 3 ? 'Cada acorde na posição base, com a nota que lhe dá o nome em baixo.' : 'Versão de duas notas de cada acorde: a mão esquerda já toca a nota que lhe dá o nome.'} Os números são os dedos da mão direita.</p>`; }
   }
   return html;
 }
@@ -328,7 +328,8 @@ function drawScore() {
 }
 function setCur(k, v) {
   stopAudio(); if (LS) learnStop(); cur[k] = v;
-  if (['level', 'fing', 'vary', 'fingStyle'].includes(k)) { prefs[k] = v; savePrefs(); }
+  if (k === 'maxN') v = +v;
+  if (['level', 'fing', 'vary', 'fingStyle', 'maxN'].includes(k)) { prefs[k] = v; savePrefs(); }
   render();
 }
 
@@ -348,7 +349,7 @@ const PANELS = {
   }],
   level: ['Nível', () => {
     const s = songById(cur.id);
-    return `<div class="ch">${LEVELS.map(([k, n, d]) => { let df = 0; try { df = E.arrange(s, Object.assign({}, cur, { level: k })).diff; } catch (e) {} return choice('data-set="level" data-v="' + k + '"', cur.level === k, n + ` <span class="dots">${dots(df)}</span>`, esc(d)); }).join('')}</div><p class="note">Os pontos são uma estimativa da dificuldade desta canção com a receita atual.</p>`;
+    return `<p class="sec">Quantas notas consegues tocar ao mesmo tempo com uma mão?</p><div class="seg2">${[[2, '2 notas'], [3, '3 notas'], [4, '4 notas']].map(([k, n]) => `<button data-set="maxN" data-v="${k}" aria-pressed="${(+cur.maxN || 3) === k}">${n}</button>`).join('')}</div><p class="note">Vale para os acordes das duas mãos, para os teclados de ajuda e para as notas que o nível junta à melodia.</p><p class="sec">Nível</p><div class="ch">${LEVELS.map(([k, n, d]) => { let df = 0; try { df = E.arrange(s, Object.assign({}, cur, { level: k })).diff; } catch (e) {} return choice('data-set="level" data-v="' + k + '"', cur.level === k, n + ` <span class="dots">${dots(df)}</span>`, esc(d)); }).join('')}</div><p class="note">Os pontos são uma estimativa da dificuldade desta canção com a receita atual.</p>`;
   }],
   key: ['Tom', () => {
     const s = songById(cur.id); let h = '<div class="ch">';
@@ -504,7 +505,7 @@ function backup() { const blob = new Blob([JSON.stringify({ app: 'cancioneiro', 
 async function restore(f) { try { const d = JSON.parse(await f.text()); if (!d || d.app !== 'cancioneiro') throw 0; const fids = new Set(favs.map(x => x.id)), sids = new Set(imported.map(x => x.id)); (d.favs || []).forEach(x => { if (!fids.has(x.id)) favs.push(x); }); (d.songs || []).forEach(x => { if (x && x.id && !sids.has(x.id)) imported.push(x); }); saveLocal(); renderHome(); toast('Cópia recuperada.'); } catch (e) { toast('Este ficheiro não é uma cópia do cancioneiro.'); } }
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 async function saveFav() {
-  const r = { song: cur.id, title: songById(cur.id).t, parts: Object.assign({}, cur.parts), mode: cur.mode, tech: cur.tech, level: cur.level, vary: cur.vary, seed: cur.seed, semis: cur.semis, keyName: A.song.key, bpm: cur.bpm, at: Date.now() };
+  const r = { song: cur.id, title: songById(cur.id).t, parts: Object.assign({}, cur.parts), mode: cur.mode, tech: cur.tech, level: cur.level, vary: cur.vary, seed: cur.seed, semis: cur.semis, maxN: cur.maxN || 3, fingStyle: cur.fingStyle || 'pos', keyName: A.song.key, bpm: cur.bpm, at: Date.now() };
   favs.unshift(Object.assign({ id: 'f' + Date.now().toString(36) }, r)); if (saveLocal()) toast('Guardada em "As tuas versões".');
 }
 function removeFav(id) { favs = favs.filter(f => f.id !== id); saveLocal(); renderHome(); }
@@ -692,7 +693,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.unfav) { e.stopPropagation(); removeFav(d.unfav); return; }
   if (d.open) { location.hash = d.open; return; }
-  if (d.fav) { const f = favs.find(x => x.id === d.fav); if (f) { pendingRecipe = { parts: f.parts, mode: f.mode, tech: f.tech, level: f.level, vary: f.vary, seed: f.seed, semis: f.semis, bpm: f.bpm || songById(f.song).bpm }; if (location.hash === '#' + f.song) { openSong(f.song, pendingRecipe); pendingRecipe = null; } else location.hash = f.song; } return; }
+  if (d.fav) { const f = favs.find(x => x.id === d.fav); if (f) { pendingRecipe = { parts: f.parts, mode: f.mode, tech: f.tech, level: f.level, vary: f.vary, seed: f.seed, semis: f.semis, maxN: f.maxN || prefs.maxN || 3, fingStyle: f.fingStyle || prefs.fingStyle || 'pos', bpm: f.bpm || songById(f.song).bpm }; if (location.hash === '#' + f.song) { openSong(f.song, pendingRecipe); pendingRecipe = null; } else location.hash = f.song; } return; }
   if (d.prev) { e.stopPropagation(); preview(d.prev, t); return; }
   if (d.part) { if (LS) learnStop(); const k = d.part; cur.parts[k] = !cur.parts[k]; if (!cur.parts.mel && !cur.parts.gtr && !cur.parts.pno) { const nm = !songById(cur.id).notes.length; cur.parts[nm ? 'pno' : 'mel'] = true; toast((nm ? 'O piano' : 'A melodia') + ' fica ligado: tem de haver pelo menos uma parte.'.replace('ligado', nm ? 'ligado' : 'ligada')); } if (k === 'gtr') { prefs.gtrDefault = cur.parts.gtr; savePrefs(); } stopAudio(); render(); return; }
   if (d.mine) { const k = d.mine; cur.mine = cur.mine.includes(k) ? cur.mine.filter(x => x !== k) : cur.mine.concat([k]); render(); refreshPanel(); return; }

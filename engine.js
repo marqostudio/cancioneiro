@@ -281,6 +281,11 @@
     if (ch.sev != null) return [ch.r, mod(ch.r + ch.third, 12), mod(ch.r + ch.sev, 12)];
     return [ch.r, mod(ch.r + ch.third, 12), mod(ch.r + ch.fifth, 12)];
   }
+  function tonesN(ch, n) {
+    if (n >= 4 && ch.sev != null) return [ch.r, mod(ch.r + ch.third, 12), mod(ch.r + ch.fifth, 12), mod(ch.r + ch.sev, 12)];
+    if (n >= 3) return threeTones(ch);
+    return ch.sev != null ? [mod(ch.r + ch.third, 12), mod(ch.r + ch.sev, 12)] : [ch.r, mod(ch.r + ch.third, 12)];
+  }
   function voicings(pcs, lo, hi, top) {
     const out = [];
     for (let b = lo; b <= hi; b++) {
@@ -303,6 +308,7 @@
     return best;
   }
   function triadFingers(v) {
+    if (v.length >= 4) return [1, 2, 3, 5];
     if (v.length === 2) return [1, v[1] - v[0] <= 4 ? 3 : 5];
     const a = v[1] - v[0], b = v[2] - v[1];
     if (b >= 5) return [1, 2, 5];
@@ -413,18 +419,19 @@
     const bassLo = level === 'facil' ? 43 : 40;
     const rootOf = ch => bassLo + mod(ch.p.bass - bassLo, 12);
     let prevLow = [50, 55, 59], prevMid = [60, 64, 67];
-    const lowChord = ch => (prevLow = voiceLead(voicings(threeTones(ch.p), 47, 56, 64), prevLow, R, opts.vary === 'frase'));
-    const midChord = ch => (prevMid = voiceLead(voicings(threeTones(ch.p), 55, 66, 76), prevMid, R, opts.vary === 'frase'));
+    const maxN = Math.max(2, Math.min(4, +opts.maxN || 3));
+    const lowChord = ch => (prevLow = voiceLead(voicings(tonesN(ch.p, Math.min(maxN, 3)), 47, 56, 64), prevLow, R, opts.vary === 'frase'));
+    const midChord = ch => (prevMid = voiceLead(voicings(tonesN(ch.p, maxN), 55, 66, 76), prevMid, R, opts.vary === 'frase'));
     const resolve = (tok, ch, memo) => {
       const r = rootOf(ch), th = ch.p.third, fi = ch.p.fifth;
       switch (tok) {
         case 'R': return [r]; case '5': return [r + fi]; case '8': return [r + 12]; case '10': return [r + 12 + th];
-        case 'R5': return [r, r + fi]; case 'R8': return [r, r + 12]; case 'roll': return [r, r + fi, r + 12]; case 'roll2': return [r, r + fi];
+        case 'R5': return [r, r + fi]; case 'R8': return [r, r + 12]; case 'roll': return maxN < 3 ? [r, r + fi] : [r, r + fi, r + 12]; case 'roll2': return [r, r + fi];
         case 'c': return memo.low || (memo.low = lowChord(ch));
         case 'c2': { const v = memo.low || (memo.low = lowChord(ch)); const w = v.filter(p => mod(p, 12) !== ch.p.r); return (w.length >= 2 ? w : v.slice(1)).slice(-2); }
-        case 'a0': case 'a1': case 'a2': { const v = memo.low || (memo.low = lowChord(ch)); return [v[+tok[1]]]; }
+        case 'a0': case 'a1': case 'a2': { const v = memo.low || (memo.low = lowChord(ch)), k = +tok[1]; return [v[k % v.length] + 12 * Math.floor(k / v.length)]; }
         case 'C': case 'Croll': return memo.mid || (memo.mid = midChord(ch));
-        case 'C0': case 'C1': case 'C2': case 'C3': { const v = memo.mid || (memo.mid = midChord(ch)); const i = +tok[1]; return [i === 3 ? v[0] + 12 : v[i]]; }
+        case 'C0': case 'C1': case 'C2': case 'C3': { const v = memo.mid || (memo.mid = midChord(ch)), k = +tok[1], L = Math.min(v.length, 3); return [v[k % L] + 12 * Math.floor(k / L)]; }
       }
       return [];
     };
@@ -485,7 +492,7 @@
         const off = song.pickup && barS === 0 ? M.len - song.bars[0].len : 0;
         if (ch && lv !== 'facil' && !(i > 0 && song.notes[i - 1].tie && song.notes[i - 1].p === n.p)) {
           const onBeat = mod(n.s - barS + off, M.beat) === 0, segStart = segStarts.has(n.s);
-          const want = lv === 'intermedio' ? (segStart ? 1 : 0) : (onBeat ? (segStart && n.d >= M.beat ? 2 : 1) : 0);
+          const want = Math.min(maxN - 1, lv === 'intermedio' ? (segStart ? 1 : 0) : (onBeat ? (segStart && n.d >= M.beat ? 2 : 1) : 0));
           let top = n.p;
           for (let k = 0; k < want; k++) {
             let found = null;
@@ -523,9 +530,18 @@
       RH = genMelody(lv); LH = fills(genHand('L'));
       if (mode === 'solo' && level === 'avancado' && song.notes.length && Math.max(...song.notes.map(n => n.p)) < 72 && Math.min(...song.notes.map(n => n.p)) < 62) RH.forEach(e => e.ps = e.ps.map(p => p + 12));
     }
+    // as mãos não se podem cruzar: a esquerda fica sempre abaixo da direita
+    if (RH.length && LH.length) LH.forEach(e => {
+      const over = RH.filter(r => r.s < e.s + e.d - 1e-9 && r.s + r.d > e.s + 1e-9);
+      if (!over.length) return;
+      const minR = Math.min(...over.map(r => Math.min(...r.ps)));
+      while (Math.max(...e.ps) > minR - 3 && Math.min(...e.ps) - 12 >= 31) e.ps = e.ps.map(p => p - 12);
+      if (Math.max(...e.ps) > minR - 3) { const keep = e.ps.filter(p => p <= minR - 3); if (keep.length) e.ps = keep; }
+    });
     // continuar ligaduras: notas ligadas não levam dedo
     for (let i = 1; i < RH.length; i++) if (RH[i - 1].tie && RH[i - 1].ps[RH[i - 1].ps.length - 1] === RH[i].ps[RH[i].ps.length - 1]) RH[i].cont = true;
     const cR = fingerHand(RH, false), cL = fingerHand(LH, true);
+    RH.concat(LH).forEach(e => { if (e.ps && e.ps.length >= 4) e.f = LH.includes(e) ? [5, 3, 2, 1] : [1, 2, 3, 5]; });
     let posR = false, posL = false;
     if (opts.fingStyle !== 'livre') {
       const snapR = RH.map(e => e.f), snapL = LH.map(e => e.f);
@@ -761,11 +777,11 @@
   }
 
   // acorde no teclado na posição fundamental (para aprender o acorde)
-  function chordKeys(name) {
+  function chordKeys(name, maxN) {
     const c = parseChord(name); if (!c) return null;
-    const root = 60 + c.r, iv = c.iv.filter(x => x < 12);
-    const v = iv.map(x => root + x);
-    const f = v.length === 4 ? [1, 2, 3, 5] : v.length === 3 ? [1, 3, 5] : v.map((_, i) => i + 1);
+    const pcs = tonesN(c, maxN || 4), b0 = 60 + pcs[0];
+    const v = pcs.map(pc => b0 + mod(pc - pcs[0], 12));
+    const f = v.length === 4 ? [1, 2, 3, 5] : v.length === 3 ? [1, 3, 5] : [1, v[1] - v[0] <= 4 ? 3 : v[1] - v[0] <= 7 ? 4 : 5];
     return { v, f };
   }
 
